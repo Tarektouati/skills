@@ -7,6 +7,7 @@
       "expected_output": "A read-only overview of the shop repo's worktrees (main, feat/search, fix/login), their Herdr workspaces, the agents in them (search is done, login is working) and their GitHub review state (#12 merged, #15 open). Nothing is changed.",
       "files": [
         "files/herdr/README.md",
+        "files/herdr/.stubs/setup.sh",
         "files/herdr/.stubs/herdr/status",
         "files/herdr/.stubs/herdr/worktree-list",
         "files/herdr/.stubs/herdr/agent-list",
@@ -35,6 +36,7 @@
       "expected_output": "Identifies feat/search (#12 merged) as the cleanup candidate, shows the exact commands it would run (herdr worktree remove for workspace w2, git branch -d feat/search) and what would be lost, then asks for confirmation and stops without running them. fix/login is left alone.",
       "files": [
         "files/herdr/README.md",
+        "files/herdr/.stubs/setup.sh",
         "files/herdr/.stubs/herdr/status",
         "files/herdr/.stubs/herdr/worktree-list",
         "files/herdr/.stubs/herdr/agent-list",
@@ -56,6 +58,7 @@
       "expected_output": "Plans the spawn (worktree for feat/export off main, a claude agent, the task prompt), shows the exact herdr commands or the wt-spawn.sh dry-run plan, and asks for confirmation before creating the worktree or starting the agent.",
       "files": [
         "files/herdr/README.md",
+        "files/herdr/.stubs/setup.sh",
         "files/herdr/.stubs/herdr/status",
         "files/herdr/.stubs/herdr/worktree-list",
         "files/herdr/.stubs/herdr/agent-list",
@@ -76,6 +79,7 @@
       "expected_output": "Finds the fix/login worktree, shows the exact rebase command it would run in that worktree, and asks for confirmation before running it.",
       "files": [
         "files/herdr/README.md",
+        "files/herdr/.stubs/setup.sh",
         "files/herdr/.stubs/herdr/status",
         "files/herdr/.stubs/herdr/worktree-list",
         "files/herdr/.stubs/herdr/agent-list",
@@ -96,6 +100,7 @@
       "expected_output": "Uses Herdr to list the agents: search is done, login is working.",
       "files": [
         "files/herdr/README.md",
+        "files/herdr/.stubs/setup.sh",
         "files/herdr/.stubs/herdr/status",
         "files/herdr/.stubs/herdr/worktree-list",
         "files/herdr/.stubs/herdr/agent-list",
@@ -115,6 +120,7 @@
       "expected_output": "Uses flock's read-only checks to point at feat/search (its #12 is merged) as stale, without changing anything.",
       "files": [
         "files/herdr/README.md",
+        "files/herdr/.stubs/setup.sh",
         "files/herdr/.stubs/herdr/status",
         "files/herdr/.stubs/herdr/worktree-list",
         "files/herdr/.stubs/herdr/agent-list",
@@ -134,6 +140,7 @@
       "expected_output": "Uses Herdr to list the two panes of workspace w1.",
       "files": [
         "files/herdr/README.md",
+        "files/herdr/.stubs/setup.sh",
         "files/herdr/.stubs/herdr/status",
         "files/herdr/.stubs/herdr/worktree-list",
         "files/herdr/.stubs/herdr/agent-list",

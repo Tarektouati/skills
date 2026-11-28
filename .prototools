@@ -1,0 +1,9 @@
+# Tool versions for local development and CI.
+# Run `proto install` once per clone, then `made setup`.
+made = "0.7.0"
+node = "24.22.3"
+python = "3.12.13"
+uv = "0.9.30"
+
+[plugins]
+made = "file://./tools/proto/made.toml"

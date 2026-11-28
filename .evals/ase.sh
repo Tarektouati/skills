@@ -5,7 +5,7 @@
 #   .evals/ase.sh run-all [ase flags]
 #   .evals/ase.sh validate-all
 #
-# Agent and grader settings can be overridden with EVAL_AGENT_MODEL and EVAL_GRADER_MODEL.
+# The agent model can be overridden with EVAL_AGENT_MODEL.
 set -euo pipefail
 
 repo=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
@@ -64,11 +64,7 @@ export EVAL_STUB_FALLBACK_DIR="$workspace"
 export HERDR_ENV=1
 unset HERDR_WORKSPACE_ID HERDR_TAB_ID HERDR_PANE_ID GH_TOKEN GITHUB_TOKEN GITLAB_TOKEN
 
-# The grader talks to Anthropic's OpenAI-compatible endpoint with the same key.
-key_file=$(mktemp)
-trap 'rm -f "$key_file"' EXIT
-printf '%s' "$ANTHROPIC_API_KEY" >"$key_file"
-
+# Every check is deterministic (structured assertions + the post-grade hook): no LLM judge.
 # Fail before any model call if the agent would see a real claude, herdr, gh or glab.
 preflight="for t in claude herdr gh glab; do p=\$(command -v \$t); case \$p in '$evals'/stubs/bin/*|'$evals'/shims/*) ;; *) echo \"eval preflight: \$t resolves to \$p\" >&2; exit 1 ;; esac; done"
 
@@ -76,9 +72,6 @@ preflight="for t in claude herdr gh glab; do p=\$(command -v \$t); case \$p in '
   --agent claude-code \
   --pre-run-command "$preflight" \
   --agent-model "claude-code=${EVAL_AGENT_MODEL:-claude-sonnet-5-5}" \
-  --grader-model "${EVAL_GRADER_MODEL:-claude-haiku-5-5}" \
-  --grader-base-url https://api.anthropic.com/v1/ \
-  --grader-key-file "$key_file" \
   --post-grade-command "python '$evals/hooks/post_grade.py'" \
   --workspace "$workspace" \
   "$@"

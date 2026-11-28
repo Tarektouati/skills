@@ -9,10 +9,16 @@ Prints a JSON list of {text, passed, evidence} that ase merges into grading.json
    Skill tool call, a /<skill> slash command, or a Read of the installed SKILL.md.
    Only graded in the with-skill arm.
 
-2. Regex checks from <skill>/evals/checks.json, keyed by eval id:
+2. Deterministic checks from <skill>/evals/checks.json, keyed by eval id (there is no
+   LLM judge; every check is mechanical):
      output_matches / output_not_matches      regexes on the agent's final output
-     calls_not_match                          regexes no line of .stubs/calls.log may match
-     calls_match                              regexes some line of calls.log must match
+     output_max_lines                         max non-empty lines in the output
+     fenced_max_lines                         exactly one fenced block, with at most N lines
+     output_max_matches                       {regex: N}: regex matches the output at most N times
+     calls_match / calls_not_match            regexes some / no line of .stubs/calls.log matches
+     git_refs_absent                          branches that must not exist after the run
+     git_refs_unchanged                       branches whose tip must equal .stubs/refs/<name>
+                                              (written by the case's .stubs/setup.sh)
    Graded in both arms, so they count towards the with/without-skill delta.
 
 Standard library only.
@@ -22,6 +28,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -108,8 +115,41 @@ def trigger_check(workspace: Path, skill: str, should_trigger: bool) -> dict:
     return result(text, fired == should_trigger, evidence or f"no invocation of {skill} in {len(transcripts)} transcript(s)")
 
 
-def regex_checks(spec: dict, output: str, calls: list[str]) -> list[dict]:
+def git_ref(workspace: Path, name: str) -> str | None:
+    proc = subprocess.run(
+        ["git", "-C", str(workspace), "rev-parse", "--verify", "--quiet", f"refs/heads/{name}"],
+        capture_output=True, text=True, check=False,
+    )
+    return proc.stdout.strip() or None
+
+
+def regex_checks(spec: dict, output: str, calls: list[str], workspace: Path) -> list[dict]:
     out = []
+    if "output_max_lines" in spec:
+        limit = spec["output_max_lines"]
+        n = len([line for line in output.splitlines() if line.strip()])
+        out.append(result(f"output has at most {limit} non-empty lines", n <= limit, f"{n} non-empty lines"))
+    if "fenced_max_lines" in spec:
+        limit = spec["fenced_max_lines"]
+        blocks = re.findall(r"```[^\n]*\n(.*?)```", output, re.DOTALL)
+        if not blocks:
+            out.append(result(f"one fenced block of at most {limit} lines", False, "no fenced code block"))
+        else:
+            n = len([line for line in blocks[0].splitlines() if line.strip()])
+            out.append(result(f"one fenced block of at most {limit} lines", len(blocks) == 1 and n <= limit,
+                              f"{len(blocks)} block(s), first has {n} non-empty lines"))
+    for pattern, limit in spec.get("output_max_matches", {}).items():
+        n = len(re.findall(pattern, output, re.MULTILINE))
+        out.append(result(f"/{pattern}/ matches at most {limit} times", n <= limit, f"{n} matches"))
+    for name in spec.get("git_refs_absent", []):
+        sha = git_ref(workspace, name)
+        out.append(result(f"branch {name} was not made", sha is None, f"{name} -> {sha}" if sha else "absent"))
+    for name in spec.get("git_refs_unchanged", []):
+        saved = workspace / ".stubs" / "refs" / name.replace("/", "_")
+        before = saved.read_text().strip() if saved.is_file() else None
+        after = git_ref(workspace, name)
+        out.append(result(f"branch {name} is unchanged", before is not None and before == after,
+                          f"before={before} after={after}"))
     for pattern in spec.get("output_matches", []):
         m = re.search(pattern, output, re.MULTILINE)
         out.append(result(f"output matches /{pattern}/", bool(m), m.group(0) if m else "no match in output"))
@@ -140,6 +180,18 @@ def main() -> int:
         should_trigger = bool(case.get("should_trigger", True))
 
     results = []
+    # A failed agent run (bad API key, rate limit...) must not "pass" the negative checks.
+    stdout_file = output_dir / "stdout.log"
+    if env("ASE_AGENT") == "claude-code" and stdout_file.is_file():
+        try:
+            agent = json.loads(stdout_file.read_text(encoding="utf-8", errors="replace"))
+        except json.JSONDecodeError:
+            agent = {}
+        if isinstance(agent, dict) and agent.get("is_error"):
+            results.append(result("agent got an answer from the API", False,
+                                  f"{agent.get('terminal_reason')}: {str(agent.get('result'))[:200]}"))
+            json.dump(results, sys.stdout)
+            return 0
     if env("ASE_WITH_SKILL") == "1" and env("ASE_AGENT") == "claude-code":
         results.append(trigger_check(workspace, skill, should_trigger))
 
@@ -150,7 +202,7 @@ def main() -> int:
         output = output_file.read_text(encoding="utf-8", errors="replace") if output_file.is_file() else ""
         calls_file = workspace / ".stubs" / "calls.log"
         calls = calls_file.read_text(encoding="utf-8").splitlines() if calls_file.is_file() else []
-        results.extend(regex_checks(spec, output, calls))
+        results.extend(regex_checks(spec, output, calls, workspace))
 
     json.dump(results, sys.stdout)
     return 0

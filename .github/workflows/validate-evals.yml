@@ -1,7 +1,7 @@
 name: Validate evals
 
 # Checks the eval suites and the Madefile without calling any model: no secrets, no token
-# cost. The evals themselves (agent under test + LLM judge) run locally only; see Madefile.md.
+# cost. The evals themselves call Claude Code and run locally only; see Madefile.md.
 
 on:
   pull_request:

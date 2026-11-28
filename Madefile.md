@@ -8,10 +8,17 @@ Tool versions are pinned in `.prototools`; run `proto install` once per clone.
 Every skill has an eval suite in `<skill>/evals/evals.json`, in the
 [agentskills.io format](https://agentskills.io/skill-creation/evaluating-skills).
 [agent-skill-eval](https://pypi.org/project/agent-skill-eval/) (`ase`) runs each case
-against Claude Code (`claude -p`), with and without the skill, and an LLM judge grades the
-prose assertions. These runs are local only: they need `ANTHROPIC_API_KEY` (the judge uses
-the same key through Anthropic's OpenAI-compatible endpoint) and cost tokens. CI only runs
-`made eval-validate`, with no model calls.
+against Claude Code (`claude -p`), with and without the skill. There is no LLM judge: every
+check is deterministic (regexes on the output, the stub call log, git state). Runs are local
+only, because they call Claude and use your quota. CI only runs `made eval-validate`, with
+no model calls.
+
+Auth: each run uses an empty Claude config dir, so your normal login isn't visible to it.
+Set one of:
+
+- `CLAUDE_CODE_OAUTH_TOKEN`: your Claude subscription. Get it once with `claude setup-token`.
+  Runs count against your plan's usage limits, and the report's cost is an API-price estimate.
+- `ANTHROPIC_API_KEY`: API billing. Ignored when the token is set.
 
 - **Fixtures**: `<skill>/evals/files/` is copied into a fresh git workspace for each case.
 - **Stubs**: `herdr`, `gh` and `glab` are fakes (`.evals/stubs/`) that log every call to
@@ -19,9 +26,9 @@ the same key through Anthropic's OpenAI-compatible endpoint) and cost tokens. CI
   runs with permissions skipped, so nothing real is ever reachable.
 - **Setup**: a case can ship `.stubs/setup.sh`, run once in its workspace before the agent
   starts (flock uses it to make real branches and worktrees behind the canned answers).
-- **Extra checks**: `<skill>/evals/checks.json` holds regex checks on the output and the
-  stub call log, and `.evals/hooks/post_grade.py` checks from the Claude Code transcript
-  whether the skill fired.
+- **Checks**: `<skill>/evals/checks.json` holds each case's checks (output regexes, line
+  limits, stub calls, git refs; see `.evals/hooks/post_grade.py`), and the hook also checks
+  from the Claude Code transcript whether the skill fired.
 - **Results** land in `.evals/workspace/` (ignored by git).
 
 To add a case, append it to the skill's `evals.json` (and `checks.json` for regex checks),

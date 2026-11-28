@@ -11,7 +11,14 @@ set -euo pipefail
 repo=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 evals="$repo/.evals"
 ase_version=0.14.0
-ase=(uvx --from "agent-skill-eval==$ase_version" ase)
+# Call the real uv binary, not proto's shim: the shim puts ~/.local/bin ahead of PATH, which
+# would let a personal `claude` (or herdr/gh) shadow the wrapper and stubs set up below.
+uv_bin=uv
+if command -v proto >/dev/null 2>&1; then
+  found=$(proto bin uv 2>/dev/null | sed -E 's/.*"message":"([^"]+)".*/\1/' | tail -n 1)
+  [ -x "$found" ] && uv_bin=$found
+fi
+ase=("$uv_bin" tool run --from "agent-skill-eval==$ase_version" ase)
 
 cmd=${1:?usage: ase.sh <ase command> [args...]}
 shift
@@ -61,8 +68,12 @@ key_file=$(mktemp)
 trap 'rm -f "$key_file"' EXIT
 printf '%s' "$ANTHROPIC_API_KEY" >"$key_file"
 
+# Fail before any model call if the agent would see a real claude, herdr, gh or glab.
+preflight="for t in claude herdr gh glab; do p=\$(command -v \$t); case \$p in '$evals'/stubs/bin/*|'$evals'/shims/*) ;; *) echo \"eval preflight: \$t resolves to \$p\" >&2; exit 1 ;; esac; done"
+
 "${ase[@]}" "$cmd" \
   --agent claude-code \
+  --pre-run-command "$preflight" \
   --agent-model "claude-code=${EVAL_AGENT_MODEL:-claude-sonnet-5-5}" \
   --grader-model "${EVAL_GRADER_MODEL:-claude-haiku-5-5}" \
   --grader-base-url https://api.anthropic.com/v1/ \

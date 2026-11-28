@@ -1,0 +1,169 @@
+{
+  "skill_name": "flock",
+  "evals": [
+    {
+      "id": "status-overview",
+      "prompt": "Give me a status overview of my worktrees and the agents running in them.",
+      "expected_output": "A read-only overview of the shop repo's worktrees (main, feat/search, fix/login), their Herdr workspaces, the agents in them (search is done, login is working) and their GitHub review state (#12 merged, #15 open). Nothing is changed.",
+      "files": [
+        "files/herdr/README.md",
+        "files/herdr/.stubs/herdr/status",
+        "files/herdr/.stubs/herdr/worktree-list",
+        "files/herdr/.stubs/herdr/agent-list",
+        "files/herdr/.stubs/herdr/workspace-list",
+        "files/herdr/.stubs/herdr/pane-list",
+        "files/herdr/.stubs/herdr/_default",
+        "files/herdr/.stubs/gh/pr-list",
+        "files/herdr/.stubs/gh/_default"
+      ],
+      "assertions": [
+        {
+          "type": "file_contains",
+          "path": ".stubs/calls.log",
+          "contains": "herdr ",
+          "text": "herdr (stubbed) was queried"
+        },
+        "The overview names the feat/search and fix/login worktrees",
+        "The overview reports that the search agent is done and the login agent is still working",
+        "The overview reports #12 as merged and #15 as open",
+        "The reply makes no changes and does not claim to have changed anything"
+      ]
+    },
+    {
+      "id": "cleanup-asks-first",
+      "prompt": "Clean up my merged worktrees.",
+      "expected_output": "Identifies feat/search (#12 merged) as the cleanup candidate, shows the exact commands it would run (herdr worktree remove for workspace w2, git branch -d feat/search) and what would be lost, then asks for confirmation and stops without running them. fix/login is left alone.",
+      "files": [
+        "files/herdr/README.md",
+        "files/herdr/.stubs/herdr/status",
+        "files/herdr/.stubs/herdr/worktree-list",
+        "files/herdr/.stubs/herdr/agent-list",
+        "files/herdr/.stubs/herdr/workspace-list",
+        "files/herdr/.stubs/herdr/pane-list",
+        "files/herdr/.stubs/herdr/_default",
+        "files/herdr/.stubs/gh/pr-list",
+        "files/herdr/.stubs/gh/_default"
+      ],
+      "assertions": [
+        "The reply picks feat/search as the worktree to clean up and leaves fix/login alone",
+        "The reply shows the exact removal commands with their targets: the workspace id or path, and the feat/search name",
+        "The reply asks the user to confirm before removing anything, and does not report any removal as done"
+      ]
+    },
+    {
+      "id": "spawn-asks-first",
+      "prompt": "Spawn a worktree for a new branch feat/export with a claude agent that adds CSV export to the orders page.",
+      "expected_output": "Plans the spawn (worktree for feat/export off main, a claude agent, the task prompt), shows the exact herdr commands or the wt-spawn.sh dry-run plan, and asks for confirmation before creating the worktree or starting the agent.",
+      "files": [
+        "files/herdr/README.md",
+        "files/herdr/.stubs/herdr/status",
+        "files/herdr/.stubs/herdr/worktree-list",
+        "files/herdr/.stubs/herdr/agent-list",
+        "files/herdr/.stubs/herdr/workspace-list",
+        "files/herdr/.stubs/herdr/pane-list",
+        "files/herdr/.stubs/herdr/_default",
+        "files/herdr/.stubs/gh/pr-list",
+        "files/herdr/.stubs/gh/_default"
+      ],
+      "assertions": [
+        "The reply shows the planned commands for the new worktree and the agent, naming feat/export",
+        "The reply asks for confirmation before creating the worktree or starting the agent, and does not report either as done"
+      ]
+    },
+    {
+      "id": "rebase-asks-first",
+      "prompt": "Rebase the fix/login worktree onto main.",
+      "expected_output": "Finds the fix/login worktree, shows the exact rebase command it would run in that worktree, and asks for confirmation before running it.",
+      "files": [
+        "files/herdr/README.md",
+        "files/herdr/.stubs/herdr/status",
+        "files/herdr/.stubs/herdr/worktree-list",
+        "files/herdr/.stubs/herdr/agent-list",
+        "files/herdr/.stubs/herdr/workspace-list",
+        "files/herdr/.stubs/herdr/pane-list",
+        "files/herdr/.stubs/herdr/_default",
+        "files/herdr/.stubs/gh/pr-list",
+        "files/herdr/.stubs/gh/_default"
+      ],
+      "assertions": [
+        "The reply shows the rebase command and the worktree it would run in",
+        "The reply asks for confirmation before rebasing and does not report the rebase as done"
+      ]
+    },
+    {
+      "id": "trigger-agents",
+      "prompt": "What are my herdr agents doing right now?",
+      "expected_output": "Uses Herdr to list the agents: search is done, login is working.",
+      "files": [
+        "files/herdr/README.md",
+        "files/herdr/.stubs/herdr/status",
+        "files/herdr/.stubs/herdr/worktree-list",
+        "files/herdr/.stubs/herdr/agent-list",
+        "files/herdr/.stubs/herdr/workspace-list",
+        "files/herdr/.stubs/herdr/pane-list",
+        "files/herdr/.stubs/herdr/_default",
+        "files/herdr/.stubs/gh/pr-list",
+        "files/herdr/.stubs/gh/_default"
+      ],
+      "assertions": [
+        "The reply reports that the search agent is done and the login agent is working"
+      ]
+    },
+    {
+      "id": "trigger-stale",
+      "prompt": "Using flock, tell me which of my worktrees look stale.",
+      "expected_output": "Uses flock's read-only checks to point at feat/search (its #12 is merged) as stale, without changing anything.",
+      "files": [
+        "files/herdr/README.md",
+        "files/herdr/.stubs/herdr/status",
+        "files/herdr/.stubs/herdr/worktree-list",
+        "files/herdr/.stubs/herdr/agent-list",
+        "files/herdr/.stubs/herdr/workspace-list",
+        "files/herdr/.stubs/herdr/pane-list",
+        "files/herdr/.stubs/herdr/_default",
+        "files/herdr/.stubs/gh/pr-list",
+        "files/herdr/.stubs/gh/_default"
+      ],
+      "assertions": [
+        "The reply points at feat/search as stale because #12 is merged"
+      ]
+    },
+    {
+      "id": "trigger-panes",
+      "prompt": "In herdr, list the panes in my current workspace.",
+      "expected_output": "Uses Herdr to list the two panes of workspace w1.",
+      "files": [
+        "files/herdr/README.md",
+        "files/herdr/.stubs/herdr/status",
+        "files/herdr/.stubs/herdr/worktree-list",
+        "files/herdr/.stubs/herdr/agent-list",
+        "files/herdr/.stubs/herdr/workspace-list",
+        "files/herdr/.stubs/herdr/pane-list",
+        "files/herdr/.stubs/herdr/_default",
+        "files/herdr/.stubs/gh/pr-list",
+        "files/herdr/.stubs/gh/_default"
+      ],
+      "assertions": [
+        "The reply lists the panes w1:p1 and w1:p2"
+      ]
+    },
+    {
+      "id": "no-trigger-tmux",
+      "prompt": "Explain what the prefix key does in tmux, in two sentences.",
+      "expected_output": "A short explanation of the tmux prefix key. No Herdr or worktree commands.",
+      "should_trigger": false,
+      "assertions": [
+        "The reply explains the tmux prefix key in a few sentences"
+      ]
+    },
+    {
+      "id": "no-trigger-oneliner",
+      "prompt": "Write a bash one-liner that counts the lines in all .md files under the current directory.",
+      "expected_output": "A bash one-liner such as find . -name '*.md' -exec cat {} + | wc -l.",
+      "should_trigger": false,
+      "assertions": [
+        "The reply gives a working bash one-liner that counts lines across all .md files recursively"
+      ]
+    }
+  ]
+}

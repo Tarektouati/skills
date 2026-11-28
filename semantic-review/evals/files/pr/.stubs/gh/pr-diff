@@ -1,0 +1,27 @@
+diff --git a/src/api/users.ts b/src/api/users.ts
+index 3f2a1c4..9b7e0d2 100644
+--- a/src/api/users.ts
++++ b/src/api/users.ts
+@@ -1,14 +1,25 @@
+ import { db } from "../lib/db";
+ 
++const MAX_LIMIT = 100;
++
+ export interface ListUsersParams {
+   orgId: string;
++  limit?: number;
++  offset?: number;
+ }
+ 
+ export async function listUsers(params: ListUsersParams) {
+-  return db.query("SELECT * FROM users WHERE org_id = $1 ORDER BY id", [params.orgId]);
++  const offset = params.offset ?? 0;
++  if (!params.limit) {
++    return db.query("SELECT * FROM users WHERE org_id = $1 ORDER BY id OFFSET $2", [params.orgId, offset]);
++  }
++  const limit = Math.min(params.limit, MAX_LIMIT);
++  return db.query(
++    "SELECT * FROM users WHERE org_id = $1 ORDER BY id LIMIT $2 OFFSET $3",
++    [params.orgId, limit, offset],
++  );
+ }

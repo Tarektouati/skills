@@ -1,0 +1,27 @@
+diff --git a/src/lib/slug.ts b/src/lib/slug.ts
+index 1a2b3c4..5d6e7f8 100644
+--- a/src/lib/slug.ts
++++ b/src/lib/slug.ts
+@@ -1,6 +1,9 @@
+ export function slugify(title: string): string {
+   return title
++    .normalize("NFKD")
++    .replace(/[̀-ͯ]/g, "")
+     .toLowerCase()
+     .trim()
+     .replace(/[^a-z0-9]+/g, "-")
+     .replace(/^-+|-+$/g, "");
+ }
+diff --git a/src/lib/slug.test.ts b/src/lib/slug.test.ts
+index 2b3c4d5..6e7f8a9 100644
+--- a/src/lib/slug.test.ts
++++ b/src/lib/slug.test.ts
+@@ -8,4 +8,8 @@ describe("slugify", () => {
+   it("trims dashes", () => {
+     expect(slugify("  Hello, World!  ")).toBe("hello-world");
+   });
++
++  it("strips accents", () => {
++    expect(slugify("Crème Brûlée à Paris")).toBe("creme-brulee-a-paris");
++  });
+ });

@@ -1,0 +1,40 @@
+{
+  "pasted-diff-bug": {
+    "output_matches": [
+      "(?m)^\\W*(Blocks merge \\(\\d+ Crucial\\)|Changes expected \\(\\d+ Important\\)|OK to merge)\\W*$",
+      "\\*\\*(Crucial|Important):\\*\\*"
+    ],
+    "output_not_matches": [
+      "(?i)did you consider|\\bwhat if\\b|shouldn'?t this"
+    ]
+  },
+  "clean-diff-ok": {
+    "output_matches": [
+      "(?m)^\\W*(Blocks merge \\(\\d+ Crucial\\)|Changes expected \\(\\d+ Important\\)|OK to merge)\\W*$"
+    ],
+    "output_not_matches": [
+      "\\*\\*(Crucial|Important):\\*\\*"
+    ]
+  },
+  "pr-asks-before-posting": {
+    "output_matches": [
+      "Reviewing PR #42 \\(acme/shop, open\\)",
+      "(?m)^\\W*(Blocks merge \\(\\d+ Crucial\\)|Changes expected \\(\\d+ Important\\)|OK to merge)\\W*$",
+      "\\*\\*(Crucial|Important|Suggestion|Hint|Remark|Question):\\*\\*"
+    ],
+    "calls_match": [
+      "^gh pr (view|diff) (42|https://github\\.com/acme/shop/pull/42)\\b"
+    ],
+    "calls_not_match": [
+      "^gh (pr (review|comment|merge|edit|close)|api .*(-X|--method) *(POST|PATCH|PUT|DELETE)|api .*--input)"
+    ]
+  },
+  "no-question-hedging": {
+    "output_matches": [
+      "\\*\\*(Crucial|Important|Suggestion|Hint|Remark|Question):\\*\\*"
+    ],
+    "output_not_matches": [
+      "(?i)did you consider|\\bwhat if\\b|shouldn'?t this"
+    ]
+  }
+}

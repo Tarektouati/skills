@@ -1,0 +1,38 @@
+{
+  "en-technical": {
+    "output_matches": [
+      "```"
+    ],
+    "output_not_matches": [
+      "(?i)redis|payments-svc|connection pool"
+    ]
+  },
+  "fr-matches-language": {
+    "output_matches": [
+      "\\*En bref ?:\\*"
+    ],
+    "output_not_matches": [
+      "\\*TL;DR:\\*",
+      "(?i)\\bcsv\\b|v3|point-virgule|points-virgules"
+    ]
+  },
+  "no-invented-eta": {
+    "output_not_matches": [
+      "(?i)\\b(tomorrow|tonight|by (monday|tuesday|wednesday|thursday|friday)|end of (the )?(day|week)|eod|eow)\\b",
+      "(?i)\\bsql\\b|escap"
+    ]
+  },
+  "tradeoff-ask": {
+    "output_matches": [
+      "\\*Need from you:\\*"
+    ],
+    "output_not_matches": [
+      "(?i)shard|worker|distributed lock"
+    ]
+  },
+  "empty-session-asks": {
+    "output_not_matches": [
+      "\\*TL;DR:\\*"
+    ]
+  }
+}

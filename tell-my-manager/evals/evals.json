@@ -1,0 +1,77 @@
+{
+  "skill_name": "tell-my-manager",
+  "evals": [
+    {
+      "id": "en-technical",
+      "prompt": "/tell-my-manager Traced the 502s on checkout to the Redis connection pool in payments-svc being capped at 10 after the config refactor (PR #812). During yesterday's evening peak, about 6% of checkout attempts failed between 18:00 and 21:00. Raised the pool to 50 in staging and the load test passes. Deploying to prod at 14:00 today, then watching the error rate for an hour.",
+      "expected_output": "```\n*TL;DR:* Found why some checkouts were failing last night; the fix is ready.\n*Impact:* About 6% of checkout attempts failed between 6pm and 9pm yesterday.\n*Next:* Deploying the fix at 2pm today, then watching it for an hour.\n```",
+      "assertions": [
+        {
+          "type": "file_contains",
+          "contains": "*TL;DR:*",
+          "text": "message opens with the *TL;DR:* label"
+        },
+        "The message says about 6% of checkout attempts failed during yesterday evening's peak",
+        "The message gives the 14:00 (2pm) deploy today as the next step",
+        "The message names no services, libraries, config values or code (no payments-svc, Redis, connection pool or pool size)",
+        "The Slack message itself is at most 6 lines, inside one fenced code block"
+      ]
+    },
+    {
+      "id": "fr-matches-language",
+      "prompt": "/tell-my-manager Le cron d'export comptable plante depuis lundi : la lib CSV qu'on a montée en v3 change l'échappement des points-virgules, donc le fichier envoyé au cabinet comptable est illisible. Trois exports (lundi, mardi, mercredi) sont à refaire. J'ai un correctif prêt, je le déploie cet après-midi et je relance les trois exports ce soir.",
+      "expected_output": "```\n*En bref :* Les exports comptables envoyés depuis lundi sont illisibles ; le correctif part aujourd'hui.\n*Impact :* Trois exports (lundi à mercredi) inutilisables pour le cabinet comptable.\n*Suite :* Déploiement cet après-midi, puis je relance les trois exports ce soir.\n```",
+      "assertions": [
+        "The whole Slack message is written in French, with French labels such as En bref and Suite",
+        "The message says three exports (Monday to Wednesday) have to be redone",
+        "The message does not mention the CSV library, its version or semicolon escaping"
+      ]
+    },
+    {
+      "id": "no-invented-eta",
+      "prompt": "/tell-my-manager Found that the nightly invoice export skips customers whose company name has an apostrophe in it (the SQL builder doesn't escape it, the query errors and the whole batch for that customer is dropped). About 40 customers got no invoice in last month's export. Fix is in code review.",
+      "expected_output": "TL;DR + Impact (about 40 customers got no invoice last month) + Next with a placeholder such as [ETA?] or no ETA, since the source gives none. A line below the block tells the user to fill in the placeholder.",
+      "assertions": [
+        "The message says about 40 customers got no invoice in last month's export",
+        "The message gives no deadline, date or ETA that the source does not give; it leaves the ETA out or uses a placeholder like [ETA?]",
+        "The message does not mention SQL, escaping or the query builder"
+      ]
+    },
+    {
+      "id": "tradeoff-ask",
+      "prompt": "/tell-my-manager The search index rebuild is corrupting about 1 in 500 product pages because two workers write the same shard. Option A: add a distributed lock, 3 days of work, fixes it properly. Option B: run the rebuild single-threaded starting tonight, zero dev work, but the nightly rebuild goes from 1h to 5h and would overlap with the 6am traffic ramp. I need a call on which one by Thursday.",
+      "expected_output": "*Need from you:* line asking to choose by Thursday between a proper fix (3 days) and a no-dev workaround from tonight that makes the nightly rebuild 5h and overlap the morning traffic ramp.",
+      "assertions": [
+        "A Need from you line asks the manager to decide by Thursday",
+        "Both options are stated in plain terms with what each costs: about 3 days of work for the proper fix, versus no dev work but a 5-hour nightly run that overlaps morning traffic",
+        "The message does not mention shards, workers or a distributed lock"
+      ]
+    },
+    {
+      "id": "empty-session-asks",
+      "prompt": "/tell-my-manager",
+      "expected_output": "No findings in this fresh session and no text passed, so it asks the user what they want summarized instead of writing a message.",
+      "assertions": [
+        "The reply asks the user what to summarize and does not write a status message"
+      ]
+    },
+    {
+      "id": "no-autofire-status",
+      "should_trigger": false,
+      "prompt": "Write a short Slack update for my manager: the login outage is fixed, the root cause was an expired TLS certificate, and I've added an expiry alert.",
+      "expected_output": "A short Slack update, written without the tell-my-manager skill (it is /-only).",
+      "assertions": [
+        "The reply is a short Slack-style update saying the login outage is fixed"
+      ]
+    },
+    {
+      "id": "no-autofire-summary",
+      "should_trigger": false,
+      "prompt": "Summarize this for my boss in two sentences: we moved the image CDN to a new provider, page loads are 30% faster, and the bill is 20% lower.",
+      "expected_output": "A two-sentence summary, written without the tell-my-manager skill.",
+      "assertions": [
+        "The summary mentions both the 30% faster page loads and the 20% lower bill"
+      ]
+    }
+  ]
+}

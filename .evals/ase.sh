@@ -43,6 +43,14 @@ mkdir -p "$workspace"
 export CLAUDE_CONFIG_DIR="$workspace/claude-config"
 rm -rf "$CLAUDE_CONFIG_DIR"
 mkdir -p "$CLAUDE_CONFIG_DIR"
+# - a fresh global git config: a user's global excludes (e.g. `.claude/` in
+#   ~/.gitignore_global) make ase's `git add` of the installed skill fail, and their
+#   hooks or commit signing must not run inside eval workspaces either;
+export GIT_CONFIG_GLOBAL="$workspace/gitconfig"
+export GIT_CONFIG_NOSYSTEM=1
+printf '[init]\n\tdefaultBranch = main\n[commit]\n\tgpgsign = false\n' >"$GIT_CONFIG_GLOBAL"
+# - no case workspaces (or worktrees agents made next to them) left from earlier runs;
+rm -rf "$workspace"/agent-skill-eval-*
 export PATH="$evals/stubs/bin:$evals/node_modules/.bin:$PATH"
 export EVAL_STUB_FALLBACK_DIR="$workspace"
 export HERDR_ENV=1

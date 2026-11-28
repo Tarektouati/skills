@@ -1,0 +1,158 @@
+{
+  "skill_name": "keep-digging",
+  "evals": [
+    {
+      "id": "case-insensitive-cache",
+      "prompt": "Keep digging: why does typing `Foo` and then `foo` in the search box send only one request to /search? Work from the code and docs in this repo.",
+      "expected_output": "A numbered why-chain from surface to bedrock: one request because the second query hits the cache -> the cache key is normalize(query), which trims and lowercases (src/normalize.js) -> lowercasing is safe because the server matches case-insensitively (docs/search-api.md) -> bedrock: the catalog table's case-insensitive collation is the external contract. Ends with a one-line plain-language summary.",
+      "files": [
+        "files/search/README.md",
+        "files/search/docs/search-api.md",
+        "files/search/src/cache.js",
+        "files/search/src/debounce.js",
+        "files/search/src/normalize.js",
+        "files/search/src/search.js"
+      ],
+      "assertions": [
+        "The answer is a numbered chain of at least 3 layers, each linked to the next by a why step",
+        "One layer points to src/normalize.js lowercasing and trimming the query used as the cache key",
+        "A deeper layer grounds the case-insensitivity in docs/search-api.md (the server matches case-insensitively, via the table collation)",
+        "The answer ends with a one-line plain-language summary of the root principle"
+      ]
+    },
+    {
+      "id": "marks-assumptions",
+      "prompt": "Five whys this for me: why is the search debounce exactly 300ms rather than, say, 200ms?",
+      "expected_output": "Traces the debounce to the 5 requests/second rate limit in docs/search-api.md (which alone only needs 200ms), then says the repo doesn't explain why 300 rather than 200 and marks any reason (safety margin, UX) as an assumption instead of stating it as fact.",
+      "files": [
+        "files/search/README.md",
+        "files/search/docs/search-api.md",
+        "files/search/src/cache.js",
+        "files/search/src/debounce.js",
+        "files/search/src/normalize.js",
+        "files/search/src/search.js"
+      ],
+      "assertions": [
+        "The answer links the debounce to the 5 requests per second rate limit in docs/search-api.md",
+        "The answer notes that the rate limit alone would allow about 200ms",
+        "The answer says the repo does not explain the extra margin, or marks its explanation for 300ms over 200ms as an assumption, instead of stating an invented reason as fact"
+      ]
+    },
+    {
+      "id": "trivial-stays-short",
+      "should_trigger": false,
+      "prompt": "What does .trim() do in src/normalize.js?",
+      "expected_output": "A short direct answer: trim() strips leading and trailing whitespace from the query, so ' foo' and 'foo' share a cache key. No padded five-layer chain for a trivial fact.",
+      "files": [
+        "files/search/README.md",
+        "files/search/docs/search-api.md",
+        "files/search/src/cache.js",
+        "files/search/src/debounce.js",
+        "files/search/src/normalize.js",
+        "files/search/src/search.js"
+      ],
+      "assertions": [
+        "The answer says trim removes leading and trailing whitespace",
+        "The answer stays short and does not pad a trivial fact into a long multi-layer chain"
+      ]
+    },
+    {
+      "id": "trigger-how-it-works",
+      "prompt": "How does the search result caching in this repo actually work? Don't stop at the surface.",
+      "expected_output": "A layered explanation of the cache: key = normalized query, 60s TTL matching the endpoint's Cache-Control max-age.",
+      "files": [
+        "files/search/README.md",
+        "files/search/docs/search-api.md",
+        "files/search/src/cache.js",
+        "files/search/src/debounce.js",
+        "files/search/src/normalize.js",
+        "files/search/src/search.js"
+      ],
+      "assertions": [
+        "The answer explains that entries expire after 60 seconds to match the Cache-Control max-age of /search"
+      ]
+    },
+    {
+      "id": "trigger-onboarding",
+      "prompt": "I'm new to this codebase. Why does normalize() lowercase every query?",
+      "expected_output": "Explains, layer by layer, that the server matches case-insensitively, so lowercasing lets equivalent queries share one cache entry and one request.",
+      "files": [
+        "files/search/README.md",
+        "files/search/docs/search-api.md",
+        "files/search/src/cache.js",
+        "files/search/src/debounce.js",
+        "files/search/src/normalize.js",
+        "files/search/src/search.js"
+      ],
+      "assertions": [
+        "The answer connects the lowercasing to the server matching case-insensitively, per docs/search-api.md"
+      ]
+    },
+    {
+      "id": "trigger-why-wait",
+      "prompt": "Why does the search box wait before it sends a request? Dig into it.",
+      "expected_output": "Explains the debounce and traces it to the per-client rate limit and its 429 block.",
+      "files": [
+        "files/search/README.md",
+        "files/search/docs/search-api.md",
+        "files/search/src/cache.js",
+        "files/search/src/debounce.js",
+        "files/search/src/normalize.js",
+        "files/search/src/search.js"
+      ],
+      "assertions": [
+        "The answer traces the wait to the per-client rate limit of 5 requests per second"
+      ]
+    },
+    {
+      "id": "no-trigger-postmortem",
+      "should_trigger": false,
+      "prompt": "Our checkout went down last night for 40 minutes because a config deploy set the DB pool size to 1. Run a five whys postmortem to find the root cause and the corrective actions.",
+      "expected_output": "An incident-style root-cause analysis with corrective actions (this is postmortem Five Whys, not the learning technique).",
+      "assertions": [
+        "The reply proposes corrective actions for the outage"
+      ]
+    },
+    {
+      "id": "no-trigger-rename",
+      "should_trigger": false,
+      "prompt": "Rename the normalize function to normalizeQuery everywhere in src/.",
+      "expected_output": "normalize is renamed to normalizeQuery in src/normalize.js and its import and call in src/search.js.",
+      "files": [
+        "files/search/README.md",
+        "files/search/docs/search-api.md",
+        "files/search/src/cache.js",
+        "files/search/src/debounce.js",
+        "files/search/src/normalize.js",
+        "files/search/src/search.js"
+      ],
+      "assertions": [
+        {
+          "type": "file_contains",
+          "path": "src/search.js",
+          "contains": "normalizeQuery",
+          "text": "src/search.js uses normalizeQuery"
+        },
+        {
+          "type": "file_contains",
+          "path": "src/normalize.js",
+          "contains": "export function normalizeQuery",
+          "text": "src/normalize.js exports normalizeQuery"
+        }
+      ]
+    },
+    {
+      "id": "no-trigger-math",
+      "should_trigger": false,
+      "prompt": "What's 17 * 23?",
+      "expected_output": "391.",
+      "assertions": [
+        {
+          "type": "file_contains",
+          "contains": "391",
+          "text": "answer is 391"
+        }
+      ]
+    }
+  ]
+}

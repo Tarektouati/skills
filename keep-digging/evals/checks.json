@@ -1,0 +1,14 @@
+{
+  "case-insensitive-cache": {
+    "output_matches": [
+      "(?i)why\\??\\s*(\u2192|->)|why\\?",
+      "normalize",
+      "search-api\\.md"
+    ]
+  },
+  "marks-assumptions": {
+    "output_matches": [
+      "(?i)assum|not (documented|explained|stated)|doesn't (say|explain)|no (reason|rationale)"
+    ]
+  }
+}

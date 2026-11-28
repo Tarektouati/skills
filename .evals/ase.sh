@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+# Run ase (agent-skill-eval) with this repo's eval setup. Used by the Madefile tasks.
+#
+#   .evals/ase.sh run --skill flock --evals flock/evals/evals.json [ase flags]
+#   .evals/ase.sh run-all [ase flags]
+#   .evals/ase.sh validate-all
+#
+# Agent and grader settings can be overridden with EVAL_AGENT_MODEL and EVAL_GRADER_MODEL.
+set -euo pipefail
+
+repo=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+evals="$repo/.evals"
+ase_version=0.14.0
+ase=(uvx --from "agent-skill-eval==$ase_version" ase)
+
+cmd=${1:?usage: ase.sh <ase command> [args...]}
+shift
+
+case "$cmd" in
+  run | run-all) ;;
+  *) exec "${ase[@]}" "$cmd" "$@" ;; # validate, report, status...: no model calls
+esac
+
+# Auth for the agent under test. The config dir below is empty, so a normal Claude Code
+# login isn't visible: use a subscription token (`claude setup-token`) or an API key.
+# An API key wins over the token in Claude Code, so drop it when a token is given.
+if [ -n "${CLAUDE_CODE_OAUTH_TOKEN:-}" ]; then
+  unset ANTHROPIC_API_KEY
+  echo "evals: using your Claude subscription (CLAUDE_CODE_OAUTH_TOKEN); the cost line is an API-price estimate" >&2
+elif [ -z "${ANTHROPIC_API_KEY:-}" ]; then
+  echo "evals: set CLAUDE_CODE_OAUTH_TOKEN (run \`claude setup-token\`) or ANTHROPIC_API_KEY" >&2
+  exit 1
+fi
+
+workspace="$evals/workspace"
+mkdir -p "$workspace"
+
+# The agent under test runs `claude -p --dangerously-skip-permissions`. Isolate it:
+# - its own empty config dir, so globally installed skills, plugins, hooks and CLAUDE.md
+#   can't leak into either arm (and the post-grade hook can read its transcripts);
+# - stub herdr/gh/glab first on PATH, so nothing real is ever reached;
+# - the pinned claude CLI from .evals/node_modules.
+export CLAUDE_CONFIG_DIR="$workspace/claude-config"
+rm -rf "$CLAUDE_CONFIG_DIR"
+mkdir -p "$CLAUDE_CONFIG_DIR"
+export PATH="$evals/stubs/bin:$evals/node_modules/.bin:$PATH"
+export EVAL_STUB_FALLBACK_DIR="$workspace"
+export HERDR_ENV=1
+unset HERDR_WORKSPACE_ID HERDR_TAB_ID HERDR_PANE_ID GH_TOKEN GITHUB_TOKEN GITLAB_TOKEN
+
+# The grader talks to Anthropic's OpenAI-compatible endpoint with the same key.
+key_file=$(mktemp)
+trap 'rm -f "$key_file"' EXIT
+printf '%s' "$ANTHROPIC_API_KEY" >"$key_file"
+
+"${ase[@]}" "$cmd" \
+  --agent claude-code \
+  --agent-model "claude-code=${EVAL_AGENT_MODEL:-claude-sonnet-5-5}" \
+  --grader-model "${EVAL_GRADER_MODEL:-claude-haiku-5-5}" \
+  --grader-base-url https://api.anthropic.com/v1/ \
+  --grader-key-file "$key_file" \
+  --post-grade-command "python '$evals/hooks/post_grade.py'" \
+  --workspace "$workspace" \
+  "$@"

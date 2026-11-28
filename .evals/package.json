@@ -1,0 +1,8 @@
+{
+  "name": "skills-evals",
+  "private": true,
+  "description": "Pinned agent CLIs for the skill evals (see Madefile.md).",
+  "dependencies": {
+    "@anthropic-ai/claude-code": "2.1.332"
+  }
+}

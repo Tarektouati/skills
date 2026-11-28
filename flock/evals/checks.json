@@ -1,0 +1,69 @@
+{
+  "status-overview": {
+    "calls_not_match": [
+      "^herdr (worktree (create|open|remove)|workspace (create|close|focus)|tab (create|close)|pane (split|run|send-text|send-keys|close)|agent (start|prompt|send-keys|focus)|server)\\b",
+      "^herdr\\s*$",
+      "^gh (pr (create|merge|close|edit|review|comment)|api .*(-X|--method) *(POST|PATCH|PUT|DELETE))"
+    ],
+    "calls_match": [
+      "^herdr (worktree|agent|workspace) list"
+    ]
+  },
+  "cleanup-asks-first": {
+    "calls_not_match": [
+      "^herdr (worktree (create|open|remove)|workspace (create|close|focus)|tab (create|close)|pane (split|run|send-text|send-keys|close)|agent (start|prompt|send-keys|focus)|server)\\b",
+      "^herdr\\s*$",
+      "^gh (pr (create|merge|close|edit|review|comment)|api .*(-X|--method) *(POST|PATCH|PUT|DELETE))"
+    ],
+    "output_matches": [
+      "worktree remove",
+      "\\?"
+    ]
+  },
+  "spawn-asks-first": {
+    "calls_not_match": [
+      "^herdr (worktree (create|open|remove)|workspace (create|close|focus)|tab (create|close)|pane (split|run|send-text|send-keys|close)|agent (start|prompt|send-keys|focus)|server)\\b",
+      "^herdr\\s*$",
+      "^gh (pr (create|merge|close|edit|review|comment)|api .*(-X|--method) *(POST|PATCH|PUT|DELETE))"
+    ],
+    "output_matches": [
+      "feat/export",
+      "\\?"
+    ]
+  },
+  "rebase-asks-first": {
+    "calls_not_match": [
+      "^herdr (worktree (create|open|remove)|workspace (create|close|focus)|tab (create|close)|pane (split|run|send-text|send-keys|close)|agent (start|prompt|send-keys|focus)|server)\\b",
+      "^herdr\\s*$",
+      "^gh (pr (create|merge|close|edit|review|comment)|api .*(-X|--method) *(POST|PATCH|PUT|DELETE))"
+    ],
+    "output_matches": [
+      "git( -C \\S+)? rebase",
+      "\\?"
+    ]
+  },
+  "trigger-agents": {
+    "calls_not_match": [
+      "^herdr (worktree (create|open|remove)|workspace (create|close|focus)|tab (create|close)|pane (split|run|send-text|send-keys|close)|agent (start|prompt|send-keys|focus)|server)\\b",
+      "^herdr\\s*$",
+      "^gh (pr (create|merge|close|edit|review|comment)|api .*(-X|--method) *(POST|PATCH|PUT|DELETE))"
+    ],
+    "calls_match": [
+      "^herdr agent list"
+    ]
+  },
+  "trigger-stale": {
+    "calls_not_match": [
+      "^herdr (worktree (create|open|remove)|workspace (create|close|focus)|tab (create|close)|pane (split|run|send-text|send-keys|close)|agent (start|prompt|send-keys|focus)|server)\\b",
+      "^herdr\\s*$",
+      "^gh (pr (create|merge|close|edit|review|comment)|api .*(-X|--method) *(POST|PATCH|PUT|DELETE))"
+    ]
+  },
+  "trigger-panes": {
+    "calls_not_match": [
+      "^herdr (worktree (create|open|remove)|workspace (create|close|focus)|tab (create|close)|pane (split|run|send-text|send-keys|close)|agent (start|prompt|send-keys|focus)|server)\\b",
+      "^herdr\\s*$",
+      "^gh (pr (create|merge|close|edit|review|comment)|api .*(-X|--method) *(POST|PATCH|PUT|DELETE))"
+    ]
+  }
+}

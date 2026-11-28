@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Wrapper ase calls instead of the pinned Claude Code CLI. ase runs the agent in the case
+# workspace, so this is the one point that runs after the fixtures are in place and before
+# the agent starts: if the case ships .stubs/setup.sh (e.g. flock's real branches and
+# worktrees), run it once, then hand over to the real CLI. `claude --version` probes skip it.
+set -euo pipefail
+here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+if [ "${1:-}" != --version ] && [ -f .stubs/setup.sh ] && [ ! -e .stubs/.setup-done ]; then
+  bash .stubs/setup.sh >.stubs/setup.log 2>&1 || { cat .stubs/setup.log >&2; exit 1; }
+  touch .stubs/.setup-done
+fi
+exec "$here/../node_modules/.bin/claude" "$@"

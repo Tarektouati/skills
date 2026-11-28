@@ -17,6 +17,8 @@ the same key through Anthropic's OpenAI-compatible endpoint) and cost tokens. CI
 - **Stubs**: `herdr`, `gh` and `glab` are fakes (`.evals/stubs/`) that log every call to
   `.stubs/calls.log` and answer from canned files in the case's `.stubs/<tool>/`. The agent
   runs with permissions skipped, so nothing real is ever reachable.
+- **Setup**: a case can ship `.stubs/setup.sh`, run once in its workspace before the agent
+  starts (flock uses it to make real branches and worktrees behind the canned answers).
 - **Extra checks**: `<skill>/evals/checks.json` holds regex checks on the output and the
   stub call log, and `.evals/hooks/post_grade.py` checks from the Claude Code transcript
   whether the skill fired.

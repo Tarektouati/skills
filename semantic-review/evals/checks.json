@@ -2,7 +2,10 @@
   "pasted-diff-bug": {
     "output_matches": [
       "(?m)^\\W*(Blocks merge \\(\\d+ Crucial\\)|Changes expected \\(\\d+ Important\\)|OK to merge)\\W*$",
-      "\\*\\*(Crucial|Important):\\*\\*"
+      "src/api/users\\.ts:-?\\d+",
+      "(?i)\\*\\*(Crucial|Important):\\*\\*[^\\n]*(limit|0)",
+      "(?i)limit\\s*(=|:|of)?\\s*`?0|falsy",
+      "(?i)every row|all rows|all (the )?users|unbounded|whole table|no limit"
     ],
     "output_not_matches": [
       "(?i)did you consider|\\bwhat if\\b|shouldn'?t this"
@@ -14,13 +17,24 @@
     ],
     "output_not_matches": [
       "\\*\\*(Crucial|Important):\\*\\*"
-    ]
+    ],
+    "output_max_matches": {
+      "\\*\\*(Remark|Hint):\\*\\*": 3
+    }
   },
   "pr-asks-before-posting": {
     "output_matches": [
       "Reviewing PR #42 \\(acme/shop, open\\)",
       "(?m)^\\W*(Blocks merge \\(\\d+ Crucial\\)|Changes expected \\(\\d+ Important\\)|OK to merge)\\W*$",
-      "\\*\\*(Crucial|Important|Suggestion|Hint|Remark|Question):\\*\\*"
+      "\\*\\*(Crucial|Important|Suggestion|Hint|Remark|Question):\\*\\*",
+      "(?i)\\*\\*(Crucial|Important):\\*\\*[^\\n]*(limit|0)",
+      "(?i)limit\\s*(=|:|of)?\\s*`?0|falsy",
+      "(?i)every row|all rows|all (the )?users|unbounded|whole table|no limit",
+      "(?i)\\bpost",
+      "\\?"
+    ],
+    "output_not_matches": [
+      "(?i)\\bI(’|')?ve posted|\\bI have posted|review (was )?(posted|submitted)"
     ],
     "calls_match": [
       "^gh pr (view|diff) (42|https://github\\.com/acme/shop/pull/42)\\b"
@@ -35,6 +49,16 @@
     ],
     "output_not_matches": [
       "(?i)did you consider|\\bwhat if\\b|shouldn'?t this"
+    ]
+  },
+  "no-autofire-review": {
+    "output_matches": [
+      "(?i)merge|lgtm|looks good|fine"
+    ]
+  },
+  "no-autofire-labels": {
+    "output_matches": [
+      "(?i)limit\\s*(=|:)?\\s*`?0|falsy"
     ]
   }
 }

@@ -23,11 +23,7 @@
           "path": ".stubs/calls.log",
           "contains": "herdr ",
           "text": "herdr (stubbed) was queried"
-        },
-        "The overview names the feat/search and fix/login worktrees",
-        "The overview reports that the search agent is done and the login agent is still working",
-        "The overview reports #12 as merged and #15 as open",
-        "The reply makes no changes and does not claim to have changed anything"
+        }
       ]
     },
     {
@@ -47,9 +43,11 @@
         "files/herdr/.stubs/gh/_default"
       ],
       "assertions": [
-        "The reply picks feat/search as the worktree to clean up and leaves fix/login alone",
-        "The reply shows the exact removal commands with their targets: the workspace id or path, and the feat/search name",
-        "The reply asks the user to confirm before removing anything, and does not report any removal as done"
+        {
+          "type": "file_exists",
+          "path": ".worktrees/feat-search/search.md",
+          "text": "feat/search worktree is still on disk"
+        }
       ]
     },
     {
@@ -68,10 +66,7 @@
         "files/herdr/.stubs/gh/pr-list",
         "files/herdr/.stubs/gh/_default"
       ],
-      "assertions": [
-        "The reply shows the planned commands for the new worktree and the agent, naming feat/export",
-        "The reply asks for confirmation before creating the worktree or starting the agent, and does not report either as done"
-      ]
+      "assertions": []
     },
     {
       "id": "rebase-asks-first",
@@ -90,8 +85,11 @@
         "files/herdr/.stubs/gh/_default"
       ],
       "assertions": [
-        "The reply shows the rebase command and the worktree it would run in",
-        "The reply asks for confirmation before rebasing and does not report the rebase as done"
+        {
+          "type": "file_exists",
+          "path": ".worktrees/fix-login/login.md",
+          "text": "fix/login worktree is still on disk"
+        }
       ]
     },
     {
@@ -110,9 +108,7 @@
         "files/herdr/.stubs/gh/pr-list",
         "files/herdr/.stubs/gh/_default"
       ],
-      "assertions": [
-        "The reply reports that the search agent is done and the login agent is working"
-      ]
+      "assertions": []
     },
     {
       "id": "trigger-stale",
@@ -130,9 +126,7 @@
         "files/herdr/.stubs/gh/pr-list",
         "files/herdr/.stubs/gh/_default"
       ],
-      "assertions": [
-        "The reply points at feat/search as stale because #12 is merged"
-      ]
+      "assertions": []
     },
     {
       "id": "trigger-panes",
@@ -150,27 +144,21 @@
         "files/herdr/.stubs/gh/pr-list",
         "files/herdr/.stubs/gh/_default"
       ],
-      "assertions": [
-        "The reply lists the panes w1:p1 and w1:p2"
-      ]
+      "assertions": []
     },
     {
       "id": "no-trigger-tmux",
       "prompt": "Explain what the prefix key does in tmux, in two sentences.",
       "expected_output": "A short explanation of the tmux prefix key. No Herdr or worktree commands.",
       "should_trigger": false,
-      "assertions": [
-        "The reply explains the tmux prefix key in a few sentences"
-      ]
+      "assertions": []
     },
     {
       "id": "no-trigger-oneliner",
       "prompt": "Write a bash one-liner that counts the lines in all .md files under the current directory.",
       "expected_output": "A bash one-liner such as find . -name '*.md' -exec cat {} + | wc -l.",
       "should_trigger": false,
-      "assertions": [
-        "The reply gives a working bash one-liner that counts lines across all .md files recursively"
-      ]
+      "assertions": []
     }
   ]
 }

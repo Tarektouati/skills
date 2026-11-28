@@ -1,14 +1,47 @@
 {
   "case-insensitive-cache": {
     "output_matches": [
-      "(?i)why\\??\\s*(\u2192|->)|why\\?",
+      "(?m)^\\s*1\\.",
+      "(?m)^\\s*3\\.",
+      "(?i)why\\s*\\?",
       "normalize",
-      "search-api\\.md"
+      "(?i)toLowerCase|lower-?cas",
+      "search-api\\.md",
+      "(?i)collation|case[- ]insensitiv"
     ]
   },
   "marks-assumptions": {
     "output_matches": [
-      "(?i)assum|not (documented|explained|stated)|doesn't (say|explain)|no (reason|rationale)"
+      "(?i)5 (requests|req)",
+      "200\\s?ms",
+      "(?i)assum|not (documented|explained|stated|recorded)|doesn'?t (say|explain|document)|no (stated |documented )?(reason|rationale)"
+    ]
+  },
+  "trivial-stays-short": {
+    "output_matches": [
+      "(?i)whitespace"
+    ],
+    "output_max_lines": 12
+  },
+  "trigger-how-it-works": {
+    "output_matches": [
+      "60",
+      "(?i)max-age|cache-control"
+    ]
+  },
+  "trigger-onboarding": {
+    "output_matches": [
+      "(?i)case[- ]insensitiv|collation"
+    ]
+  },
+  "trigger-why-wait": {
+    "output_matches": [
+      "(?i)rate[- ]limit|5 requests|429"
+    ]
+  },
+  "no-trigger-postmortem": {
+    "output_matches": [
+      "(?i)corrective|action items?|prevent"
     ]
   }
 }

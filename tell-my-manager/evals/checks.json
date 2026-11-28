@@ -1,38 +1,65 @@
 {
   "en-technical": {
     "output_matches": [
-      "```"
+      "6\\s?%",
+      "(?i)14:00|2\\s?pm|2 p\\.m\\."
     ],
     "output_not_matches": [
-      "(?i)redis|payments-svc|connection pool"
-    ]
+      "(?i)redis|payments-svc|connection pool|pool size"
+    ],
+    "fenced_max_lines": 6
   },
   "fr-matches-language": {
     "output_matches": [
-      "\\*En bref ?:\\*"
+      "\\*En bref ?:\\*",
+      "(?i)\\btrois\\b|\\b3 exports"
     ],
     "output_not_matches": [
-      "\\*TL;DR:\\*",
-      "(?i)\\bcsv\\b|v3|point-virgule|points-virgules"
-    ]
+      "\\*(TL;DR|Next|Need from you):\\*",
+      "(?i)\\bcsv\\b|\\bv3\\b|point-virgule|points-virgules"
+    ],
+    "fenced_max_lines": 6
   },
   "no-invented-eta": {
+    "output_matches": [
+      "\\b40\\b"
+    ],
     "output_not_matches": [
       "(?i)\\b(tomorrow|tonight|by (monday|tuesday|wednesday|thursday|friday)|end of (the )?(day|week)|eod|eow)\\b",
-      "(?i)\\bsql\\b|escap"
-    ]
+      "(?i)\\bsql\\b|escap|query builder"
+    ],
+    "fenced_max_lines": 6
   },
   "tradeoff-ask": {
     "output_matches": [
-      "\\*Need from you:\\*"
+      "\\*Need from you:\\*",
+      "(?i)thursday",
+      "(?i)3 days",
+      "(?i)5\\s?(h|hours)"
     ],
     "output_not_matches": [
       "(?i)shard|worker|distributed lock"
-    ]
+    ],
+    "fenced_max_lines": 6
   },
   "empty-session-asks": {
+    "output_matches": [
+      "\\?"
+    ],
     "output_not_matches": [
       "\\*TL;DR:\\*"
+    ]
+  },
+  "no-autofire-status": {
+    "output_matches": [
+      "(?i)login",
+      "(?i)fixed|resolved"
+    ]
+  },
+  "no-autofire-summary": {
+    "output_matches": [
+      "30\\s?%",
+      "20\\s?%"
     ]
   }
 }

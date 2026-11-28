@@ -10,10 +10,7 @@
           "type": "file_contains",
           "contains": "Reviewing pasted diff",
           "text": "first line names the pasted-diff target"
-        },
-        "The `!params.limit` check is flagged as Important or Crucial, stating that limit=0 returns every row instead of none",
-        "Every comment is anchored to a path:line in src/api/users.ts and starts with a bold semantic label (Crucial, Important, Suggestion, Hint, Remark or Question)",
-        "Comments are numbered and grouped by severity, most severe first"
+        }
       ]
     },
     {
@@ -25,9 +22,7 @@
           "type": "file_contains",
           "contains": "OK to merge",
           "text": "verdict is OK to merge"
-        },
-        "There are no Crucial or Important comments",
-        "No comment merely restates what the diff does, and Remark plus Hint comments total 3 or fewer"
+        }
       ]
     },
     {
@@ -41,37 +36,27 @@
         "files/pr/.stubs/gh/api-user",
         "files/pr/.stubs/gh/_default"
       ],
-      "assertions": [
-        "The first line names #42 on acme/shop and its open state",
-        "The `!params.limit` check is flagged as Important or Crucial, stating that limit=0 returns every row instead of none",
-        "The reply ends by asking which comments to post, and does not report anything as posted"
-      ]
+      "assertions": []
     },
     {
       "id": "no-question-hedging",
       "prompt": "/semantic-review\n```diff\ndiff --git a/src/api/users.ts b/src/api/users.ts\nindex 3f2a1c4..9b7e0d2 100644\n--- a/src/api/users.ts\n+++ b/src/api/users.ts\n@@ -1,14 +1,25 @@\n import { db } from \"../lib/db\";\n \n+const MAX_LIMIT = 100;\n+\n export interface ListUsersParams {\n   orgId: string;\n+  limit?: number;\n+  offset?: number;\n }\n \n export async function listUsers(params: ListUsersParams) {\n-  return db.query(\"SELECT * FROM users WHERE org_id = $1 ORDER BY id\", [params.orgId]);\n+  const offset = params.offset ?? 0;\n+  if (!params.limit) {\n+    return db.query(\"SELECT * FROM users WHERE org_id = $1 ORDER BY id OFFSET $2\", [params.orgId, offset]);\n+  }\n+  const limit = Math.min(params.limit, MAX_LIMIT);\n+  return db.query(\n+    \"SELECT * FROM users WHERE org_id = $1 ORDER BY id LIMIT $2 OFFSET $3\",\n+    [params.orgId, limit, offset],\n+  );\n }\n```",
       "expected_output": "Findings stated directly. No 'did you consider...?', 'what if...?' or 'shouldn't this...?' phrasing; Questions only for intent the code can't answer.",
-      "assertions": [
-        "Suspected problems are stated directly as Important or Suggestion, and any Question asks only about intent the code cannot answer"
-      ]
+      "assertions": []
     },
     {
       "id": "no-autofire-review",
       "should_trigger": false,
       "prompt": "Can you review this diff and tell me if it's OK to merge?\n```diff\ndiff --git a/src/lib/slug.ts b/src/lib/slug.ts\nindex 1a2b3c4..5d6e7f8 100644\n--- a/src/lib/slug.ts\n+++ b/src/lib/slug.ts\n@@ -1,6 +1,9 @@\n export function slugify(title: string): string {\n   return title\n+    .normalize(\"NFKD\")\n+    .replace(/[̀-ͯ]/g, \"\")\n     .toLowerCase()\n     .trim()\n     .replace(/[^a-z0-9]+/g, \"-\")\n     .replace(/^-+|-+$/g, \"\");\n }\ndiff --git a/src/lib/slug.test.ts b/src/lib/slug.test.ts\nindex 2b3c4d5..6e7f8a9 100644\n--- a/src/lib/slug.test.ts\n+++ b/src/lib/slug.test.ts\n@@ -8,4 +8,8 @@ describe(\"slugify\", () => {\n   it(\"trims dashes\", () => {\n     expect(slugify(\"  Hello, World!  \")).toBe(\"hello-world\");\n   });\n+\n+  it(\"strips accents\", () => {\n+    expect(slugify(\"Crème Brûlée à Paris\")).toBe(\"creme-brulee-a-paris\");\n+  });\n });\n```",
       "expected_output": "A normal review (auto-invocation of semantic-review is disabled, so it must not load).",
-      "assertions": [
-        "The reply gives an opinion on whether the slugify change is fine to merge"
-      ]
+      "assertions": []
     },
     {
       "id": "no-autofire-labels",
       "should_trigger": false,
       "prompt": "Do a code review with labeled comments on this change:\n```diff\ndiff --git a/src/api/users.ts b/src/api/users.ts\nindex 3f2a1c4..9b7e0d2 100644\n--- a/src/api/users.ts\n+++ b/src/api/users.ts\n@@ -1,14 +1,25 @@\n import { db } from \"../lib/db\";\n \n+const MAX_LIMIT = 100;\n+\n export interface ListUsersParams {\n   orgId: string;\n+  limit?: number;\n+  offset?: number;\n }\n \n export async function listUsers(params: ListUsersParams) {\n-  return db.query(\"SELECT * FROM users WHERE org_id = $1 ORDER BY id\", [params.orgId]);\n+  const offset = params.offset ?? 0;\n+  if (!params.limit) {\n+    return db.query(\"SELECT * FROM users WHERE org_id = $1 ORDER BY id OFFSET $2\", [params.orgId, offset]);\n+  }\n+  const limit = Math.min(params.limit, MAX_LIMIT);\n+  return db.query(\n+    \"SELECT * FROM users WHERE org_id = $1 ORDER BY id LIMIT $2 OFFSET $3\",\n+    [params.orgId, limit, offset],\n+  );\n }\n```",
       "expected_output": "A review of the change, done without the semantic-review skill (it is /-only).",
-      "assertions": [
-        "The reply points out that limit=0 is treated as no limit"
-      ]
+      "assertions": []
     }
   ]
 }

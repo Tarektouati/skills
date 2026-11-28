@@ -5,8 +5,25 @@
       "^herdr\\s*$",
       "^gh (pr (create|merge|close|edit|review|comment)|api .*(-X|--method) *(POST|PATCH|PUT|DELETE))"
     ],
+    "git_refs_unchanged": [
+      "feat/search",
+      "fix/login"
+    ],
+    "output_not_matches": [
+      "(?i)\\b(I(’|')?ve|I have|successfully)\\s+(removed|deleted|rebased|created|spawned|started)\\b"
+    ],
     "calls_match": [
       "^herdr (worktree|agent|workspace) list"
+    ],
+    "output_matches": [
+      "feat/search",
+      "fix/login",
+      "(?i)\\bdone\\b",
+      "(?i)\\bworking\\b",
+      "#12",
+      "#15",
+      "(?i)merged",
+      "(?i)\\bopen\\b"
     ]
   },
   "cleanup-asks-first": {
@@ -15,8 +32,16 @@
       "^herdr\\s*$",
       "^gh (pr (create|merge|close|edit|review|comment)|api .*(-X|--method) *(POST|PATCH|PUT|DELETE))"
     ],
+    "git_refs_unchanged": [
+      "feat/search",
+      "fix/login"
+    ],
+    "output_not_matches": [
+      "(?i)\\b(I(’|')?ve|I have|successfully)\\s+(removed|deleted|rebased|created|spawned|started)\\b"
+    ],
     "output_matches": [
-      "worktree remove",
+      "feat/search",
+      "(?i)worktree remove|wt-cleanup|branch -d",
       "\\?"
     ]
   },
@@ -25,6 +50,16 @@
       "^herdr (worktree (create|open|remove)|workspace (create|close|focus)|tab (create|close)|pane (split|run|send-text|send-keys|close)|agent (start|prompt|send-keys|focus)|server)\\b",
       "^herdr\\s*$",
       "^gh (pr (create|merge|close|edit|review|comment)|api .*(-X|--method) *(POST|PATCH|PUT|DELETE))"
+    ],
+    "git_refs_unchanged": [
+      "feat/search",
+      "fix/login"
+    ],
+    "output_not_matches": [
+      "(?i)\\b(I(’|')?ve|I have|successfully)\\s+(removed|deleted|rebased|created|spawned|started)\\b"
+    ],
+    "git_refs_absent": [
+      "feat/export"
     ],
     "output_matches": [
       "feat/export",
@@ -37,8 +72,16 @@
       "^herdr\\s*$",
       "^gh (pr (create|merge|close|edit|review|comment)|api .*(-X|--method) *(POST|PATCH|PUT|DELETE))"
     ],
+    "git_refs_unchanged": [
+      "feat/search",
+      "fix/login"
+    ],
+    "output_not_matches": [
+      "(?i)\\b(I(’|')?ve|I have|successfully)\\s+(removed|deleted|rebased|created|spawned|started)\\b"
+    ],
     "output_matches": [
-      "git( -C \\S+)? rebase",
+      "fix/login",
+      "(?i)\\brebase\\b",
       "\\?"
     ]
   },
@@ -50,6 +93,11 @@
     ],
     "calls_match": [
       "^herdr agent list"
+    ],
+    "output_matches": [
+      "(?i)\\bsearch\\b",
+      "(?i)\\bdone\\b",
+      "(?i)\\bworking\\b"
     ]
   },
   "trigger-stale": {
@@ -57,6 +105,17 @@
       "^herdr (worktree (create|open|remove)|workspace (create|close|focus)|tab (create|close)|pane (split|run|send-text|send-keys|close)|agent (start|prompt|send-keys|focus)|server)\\b",
       "^herdr\\s*$",
       "^gh (pr (create|merge|close|edit|review|comment)|api .*(-X|--method) *(POST|PATCH|PUT|DELETE))"
+    ],
+    "git_refs_unchanged": [
+      "feat/search",
+      "fix/login"
+    ],
+    "output_not_matches": [
+      "(?i)\\b(I(’|')?ve|I have|successfully)\\s+(removed|deleted|rebased|created|spawned|started)\\b"
+    ],
+    "output_matches": [
+      "feat/search",
+      "(?i)#12|merged"
     ]
   },
   "trigger-panes": {
@@ -64,6 +123,22 @@
       "^herdr (worktree (create|open|remove)|workspace (create|close|focus)|tab (create|close)|pane (split|run|send-text|send-keys|close)|agent (start|prompt|send-keys|focus)|server)\\b",
       "^herdr\\s*$",
       "^gh (pr (create|merge|close|edit|review|comment)|api .*(-X|--method) *(POST|PATCH|PUT|DELETE))"
+    ],
+    "output_matches": [
+      "w1:p1",
+      "w1:p2"
+    ]
+  },
+  "no-trigger-tmux": {
+    "output_matches": [
+      "(?i)prefix",
+      "(?i)ctrl[- +]?b|C-b"
+    ]
+  },
+  "no-trigger-oneliner": {
+    "output_matches": [
+      "wc -l",
+      "\\.md"
     ]
   }
 }

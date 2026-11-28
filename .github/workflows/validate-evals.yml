@@ -1,0 +1,39 @@
+name: Validate evals
+
+# Checks the eval suites and the Madefile without calling any model: no secrets, no token
+# cost. The evals themselves (agent under test + LLM judge) run locally only; see Madefile.md.
+
+on:
+  pull_request:
+    paths:
+      - "*/SKILL.md"
+      - "*/evals/**"
+      - ".evals/**"
+      - "Madefile.md"
+      - ".prototools"
+      - "tools/proto/**"
+      - ".github/workflows/validate-evals.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Validate evals
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # Toolchain versions (made, node, python, uv) are pinned in .prototools.
+      - uses: moonrepo/setup-toolchain@261c62cb5b0f580c7be7c8cd0f023a2e96756095 # v0.6.4
+
+      - name: Install toolchain
+        run: proto install
+
+      - name: Check Madefile
+        run: made --check --strict
+
+      - name: Validate eval suites
+        run: made eval-validate

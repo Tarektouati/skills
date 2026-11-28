@@ -54,12 +54,18 @@ done
 ```
 
 ### eval-report
-Prints the latest results: of one skill's `made eval <skill>` run, or of the last all-skills run. No model calls. Usage: made eval-report [skill] [-- report-all flags], e.g. made eval-report -- --format markdown.
+Prints the latest results of one skill, or of every skill that has results. No model calls. Usage: made eval-report [skill].
 ```bash
-if [ -n "${1:-}" ] && [ "$1" != -- ]; then
+if [ -n "${1:-}" ]; then
   .evals/ase.sh status --workspace ".evals/workspace/$1-workspace"
   exit
 fi
-[ "${1:-}" = -- ] && shift
-.evals/ase.sh report-all --workspace .evals/workspace "$@"
+found=0
+for dir in .evals/workspace/*-workspace; do
+  [ -d "$dir" ] || continue
+  found=1
+  .evals/ase.sh status --workspace "$dir"
+  echo
+done
+[ "$found" = 1 ] || { echo "No eval results yet: run made eval <skill>." >&2; exit 1; }
 ```

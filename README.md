@@ -22,3 +22,18 @@ npx skills add Tarektouati/skills@keep-digging
 ```
 
 Add `-g` to install globally (user-level) instead of into the current project.
+
+## Evals
+
+Each skill has an eval suite in `<skill>/evals/` in the [agentskills.io format](https://agentskills.io/skill-creation/evaluating-skills) (`evals.json`, plus fixtures in `files/`). [agent-skill-eval](https://pypi.org/project/agent-skill-eval/) runs every case against Claude Code with and without the skill, so the report shows what the skill adds. Evals run locally, on your Claude subscription (a `claude setup-token` token) or an API key; CI only validates the suites, with no model calls.
+
+```bash
+proto install && made setup          # pinned toolchain (.prototools) + Claude Code
+made eval-validate                   # schema check, no model calls
+claude setup-token                   # once: prints a subscription token
+export CLAUDE_CODE_OAUTH_TOKEN=…     # or ANTHROPIC_API_KEY=… for API billing
+made eval flock                      # one skill (or no argument for all)
+made eval-report flock
+```
+
+How it works, and how to add a case: [Madefile.md](Madefile.md#evals).

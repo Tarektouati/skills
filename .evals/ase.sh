@@ -46,7 +46,8 @@ mkdir -p "$workspace"
 # - its own empty config dir, so globally installed skills, plugins, hooks and CLAUDE.md
 #   can't leak into either arm (and the post-grade hook can read its transcripts);
 # - stub herdr/gh/glab first on PATH, so nothing real is ever reached;
-# - the pinned claude CLI from .evals/node_modules.
+# - the pinned claude CLI from .evals/node_modules, through shims/claude, which first runs
+#   the case's .stubs/setup.sh if it has one.
 export CLAUDE_CONFIG_DIR="$workspace/claude-config"
 rm -rf "$CLAUDE_CONFIG_DIR"
 mkdir -p "$CLAUDE_CONFIG_DIR"
@@ -58,7 +59,7 @@ export GIT_CONFIG_NOSYSTEM=1
 printf '[init]\n\tdefaultBranch = main\n[commit]\n\tgpgsign = false\n' >"$GIT_CONFIG_GLOBAL"
 # - no case workspaces (or worktrees agents made next to them) left from earlier runs;
 rm -rf "$workspace"/agent-skill-eval-*
-export PATH="$evals/stubs/bin:$evals/node_modules/.bin:$PATH"
+export PATH="$evals/stubs/bin:$evals/shims:$PATH"
 export EVAL_STUB_FALLBACK_DIR="$workspace"
 export HERDR_ENV=1
 unset HERDR_WORKSPACE_ID HERDR_TAB_ID HERDR_PANE_ID GH_TOKEN GITHUB_TOKEN GITLAB_TOKEN

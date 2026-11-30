@@ -46,6 +46,9 @@ def fired_from_hook(outputs: Path, should_trigger: bool) -> str:
             if text.startswith("agent got an answer"):
                 return "error"
             if text.startswith("skill fired") or text.startswith("skill did not fire"):
+                # No transcript means the hook couldn't tell, not that the skill didn't fire.
+                if str(r.get("evidence", "")).startswith("no Claude Code transcript found"):
+                    return "unknown"
                 return "yes" if bool(r.get("passed")) == should_trigger else "no"
     return "unknown"
 
@@ -97,20 +100,24 @@ def delta(a: dict | None, b: dict | None) -> dict | None:
     return {m: a[m] - b[m] for m in METRICS}
 
 
-def description_tokens(skill_md: Path) -> int | None:
+def frontmatter(skill_md: Path) -> tuple[int | None, bool]:
+    """(~description tokens, whether the description is in the model's skill listing)."""
     if not skill_md.is_file():
-        return None
+        return None, True
     text = skill_md.read_text(encoding="utf-8")
     m = re.match(r"---\n(.*?)\n---\n", text, re.S)
     if not m:
-        return None
+        return None, True
     d = re.search(r"^description:\s*(.*?)(?=^\S[^:\n]*:|\Z)", m.group(1), re.S | re.M)
-    return round(len(d.group(1).strip()) / 4) if d else None
+    # A skill with disable-model-invocation only runs when the user asks for it by name,
+    # so its description is not listed in the system prompt.
+    listed = not re.search(r"^disable-model-invocation:\s*true\s*$", m.group(1), re.M)
+    return (round(len(d.group(1).strip()) / 4) if d else None), listed
 
 
-def sizes(evals_meta: dict, skill_dir: Path) -> dict:
+def sizes(evals_meta: dict, description: int | None) -> dict:
     size = evals_meta.get("skill_size") or {}
-    out = {"description": description_tokens(skill_dir / "SKILL.md")}
+    out = {"description": description}
     for f in size.get("content_files", []):
         path = f.get("path", "")
         if path == "SKILL.md":
@@ -172,7 +179,8 @@ def build(workspace: Path, iteration: int | None) -> dict:
         cases[eval_id] = {
             "should_trigger": should.get(eval_id, True),
             "fired": status,
-            "runs": min(len(arms["with"]), len(arms["without"])),
+            "runs_with": len(arms["with"]),
+            "runs_without": len(arms["without"]),
             "with": rounded(w),
             "without": rounded(wo),
             "delta": rounded(delta(w, wo)),
@@ -186,6 +194,7 @@ def build(workspace: Path, iteration: int | None) -> dict:
             out = {k: v for k, v in out.items() if k == "cases" or k in metrics}
         return out
 
+    description, listed = frontmatter(repo / skill / "SKILL.md")
     return {
         "skill": skill,
         "skill_hash": evals_meta.get("skill_hash"),
@@ -194,7 +203,8 @@ def build(workspace: Path, iteration: int | None) -> dict:
         "ase_version": run_meta.get("harness_version"),
         "agent_cli_version": run_meta.get("agent_cli_version"),
         "cases_total": len(should) or len(cases),
-        "sizes": sizes(evals_meta, repo / skill),
+        "description_listed": listed,
+        "sizes": sizes(evals_meta, description),
         "summary": {
             "listing_tax": bucket("no", ("cache_write", "input")),
             "on_fire": bucket("yes", METRICS),
@@ -231,7 +241,8 @@ def render(report: dict) -> str:
     header = f"{'case':<30} {'fired':<7} {'metric':<12} {'with':>10} {'without':>10} {'Δ':>10}"
     lines += [header, "-" * len(header)]
     for case_id, c in report["cases"].items():
-        name = case_id if c["runs"] <= 1 else f"{case_id} (n={c['runs']})"
+        multi = c["runs_with"] > 1 or c["runs_without"] > 1
+        name = f"{case_id} (n={c['runs_with']}/{c['runs_without']})" if multi else case_id
         fired = c["fired"] + ("" if c["should_trigger"] else "*")
         for i, m in enumerate(METRICS):
             w = (c["with"] or {}).get(m)
@@ -248,7 +259,8 @@ def render(report: dict) -> str:
     if tax["cases"]:
         lines.append(f"  listing tax  ({tax['cases']} cases, skill did not fire): "
                      f"cache write {fmt_delta('cache_write', tax['cache_write'])}, "
-                     f"total input {fmt_delta('input', tax['input'])}")
+                     f"total input {fmt_delta('input', tax['input'])}"
+                     + ("" if report["description_listed"] else " (description not listed, so ~0 expected)"))
     else:
         lines.append("  listing tax  (no case where the skill did not fire)")
     fire = s["on_fire"]
@@ -260,12 +272,15 @@ def render(report: dict) -> str:
 
     lines += ["", "Sizes (~tokens, chars/4)"]
     for name, tokens in report["sizes"].items():
-        lines.append(f"  {name:<40} ~{tokens:,}" if tokens is not None else f"  {name:<40} -")
+        line = f"  {name:<40} ~{tokens:,}" if tokens is not None else f"  {name:<40} -"
+        if name == "description" and not report["description_listed"]:
+            line += "  (not listed: disable-model-invocation)"
+        lines.append(line)
 
     unknown = [k for k, c in report["cases"].items() if c["fired"] in ("unknown", "error")]
     if unknown:
         lines += ["", f"not counted in the summary (error or unknown trigger): {', '.join(unknown)}"]
-    if all(c["runs"] <= 1 for c in report["cases"].values()):
+    if all(c["runs_with"] <= 1 and c["runs_without"] <= 1 for c in report["cases"].values()):
         lines += ["", f"single run per case is noisy: made eval {report['skill']} -- --runs 3"]
     return "\n".join(lines)
 
@@ -283,7 +298,10 @@ def main() -> int:
     if args.save:
         args.save.parent.mkdir(parents=True, exist_ok=True)
         args.save.write_text(text, encoding="utf-8")
-    print(text, end="") if args.json else print(render(report))
+    if args.json:
+        print(text, end="")
+    else:
+        print(render(report))
     if args.save:
         print(f"\nsaved {args.save}", file=sys.stderr)
     return 0

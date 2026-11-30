@@ -38,7 +38,8 @@ compares total input (uncached + cache read + cache write), output, turns and co
 without the skill, in two buckets:
 
 - **Listing tax**: cases where the skill did not fire. Its description is still in the system
-  prompt, so every session pays it. Lever: a shorter description.
+  prompt, so every session pays it. Lever: a shorter description. A skill with
+  `disable-model-invocation: true` isn't listed, so it pays ~0 and that lever doesn't apply.
 - **On-fire cost**: cases where it fired. SKILL.md, references, and extra turns that each
   re-read the whole context. Levers: body and reference size, fewer turns.
 

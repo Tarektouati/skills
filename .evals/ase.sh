@@ -28,6 +28,14 @@ case "$cmd" in
   *) exec "${ase[@]}" "$cmd" "$@" ;; # validate, report, status...: no model calls
 esac
 
+# shims/claude execs the pinned CLI from .evals/node_modules, which is git-ignored, so each
+# checkout and worktree needs its own install. Without it every run exits at once and grades
+# as a failed agent run.
+if [ ! -x "$evals/node_modules/.bin/claude" ]; then
+  echo "evals: pinned Claude Code CLI missing; run made setup (npm ci --prefix .evals) in this checkout" >&2
+  exit 1
+fi
+
 # Auth for the agent under test. The config dir below is empty, so a normal Claude Code
 # login isn't visible: use a subscription token (`claude setup-token`) or an API key.
 # An API key wins over the token in Claude Code, so drop it when a token is given.

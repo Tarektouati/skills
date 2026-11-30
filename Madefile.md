@@ -2,6 +2,8 @@
 
 Run with [made](https://github.com/Tarektouati/made): `made` lists the tasks, `made <task> [args]` runs one.
 Tool versions are pinned in `.prototools`; run `proto install` once per clone.
+Run `made setup` in every checkout and worktree: the pinned Claude Code CLI lives in the
+git-ignored `.evals/node_modules`, so a new worktree doesn't have it.
 
 ## Evals
 

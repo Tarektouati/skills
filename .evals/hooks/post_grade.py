@@ -180,16 +180,25 @@ def main() -> int:
         should_trigger = bool(case.get("should_trigger", True))
 
     results = []
-    # A failed agent run (bad API key, rate limit...) must not "pass" the negative checks.
-    stdout_file = output_dir / "stdout.log"
-    if env("ASE_AGENT") == "claude-code" and stdout_file.is_file():
+    # A failed agent run (bad API key, rate limit, CLI that never started...) must not "pass"
+    # the negative checks. claude -p always prints a JSON object when it gets to run at all.
+    if env("ASE_AGENT") == "claude-code":
+        stdout_file = output_dir / "stdout.log"
+        text = stdout_file.read_text(encoding="utf-8", errors="replace") if stdout_file.is_file() else ""
         try:
-            agent = json.loads(stdout_file.read_text(encoding="utf-8", errors="replace"))
+            agent = json.loads(text)
         except json.JSONDecodeError:
-            agent = {}
-        if isinstance(agent, dict) and agent.get("is_error"):
-            results.append(result("agent got an answer from the API", False,
-                                  f"{agent.get('terminal_reason')}: {str(agent.get('result'))[:200]}"))
+            agent = None
+        failure = None
+        if not isinstance(agent, dict):
+            stderr_file = output_dir / "stderr.log"
+            stderr = stderr_file.read_text(encoding="utf-8", errors="replace") if stderr_file.is_file() else ""
+            lines = [line for line in stderr.splitlines() if line.strip()]
+            failure = f"claude printed no JSON result: {lines[0][:300] if lines else 'no output'}"
+        elif agent.get("is_error"):
+            failure = f"{agent.get('terminal_reason')}: {str(agent.get('result'))[:200]}"
+        if failure:
+            results.append(result("agent got an answer from the API", False, failure))
             json.dump(results, sys.stdout)
             return 0
     if env("ASE_WITH_SKILL") == "1" and env("ASE_AGENT") == "claude-code":

@@ -34,6 +34,22 @@ claude setup-token                   # once: prints a subscription token
 export CLAUDE_CODE_OAUTH_TOKEN=…     # or ANTHROPIC_API_KEY=… for API billing
 made eval flock                      # one skill (or no argument for all)
 made eval-report flock
+made eval-tokens flock               # token cost, vs the committed baseline
+```
+
+### Token cost
+
+`made eval-tokens` reads the eval results (no model calls) and shows what each skill costs in tokens: total input (uncached + cache read + cache write), output, turns and cost, with vs without the skill. ase's own token count leaves out the cache, which holds nearly all of Claude Code's input. The cost is split in two:
+
+- **Listing tax**: cases where the skill didn't fire. That's what its description costs every session (about 0 for skills with `disable-model-invocation`).
+- **On-fire cost**: cases where it fired. That's `SKILL.md`, references, and the extra turns.
+
+Each skill's baseline is committed in `<skill>/evals/tokens.json`. To measure a token-reduction pass:
+
+```bash
+made eval flock -- --runs 3          # after editing the skill; same model and runs as the baseline
+made eval-tokens flock               # prints the report and a "vs baseline" section (~ = noise)
+made eval-tokens flock --save        # if it's better: write the new baseline, then commit it
 ```
 
 How it works, and how to add a case: [Madefile.md](Madefile.md#evals).

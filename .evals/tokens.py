@@ -2,6 +2,7 @@
 """Token cost of a skill, from existing ase eval results. No model calls.
 
     python3 .evals/tokens.py .evals/workspace/<skill>-workspace [--iteration N] [--save PATH] [--json]
+                             [--baseline PATH|-]
 
 ase's `tokens` is uncached input + output only. Claude Code caches almost all of its context, so
 nearly every input token is a cache read or write, and ase leaves those out. This report counts
@@ -12,6 +13,10 @@ skill, and splits the difference into:
   system prompt, so this is what the skill costs every session.
 - on-fire cost: cases where it fired. SKILL.md, references, and extra turns that each re-read
   the whole context.
+
+--baseline compares this run with a saved report (made eval-tokens pipes in the committed
+<skill>/evals/tokens.json). Changes smaller than NOISE are marked `~`: with 3 runs per case,
+total input still moves by a few hundred tokens between identical runs.
 """
 
 from __future__ import annotations
@@ -24,6 +29,10 @@ from pathlib import Path
 from statistics import mean
 
 METRICS = ("input", "cache_write", "output", "turns", "cost")
+LABELS = {"input": "total input", "cache_write": "cache write", "output": "output",
+          "turns": "turns", "cost": "cost"}
+# Changes below these are within run-to-run noise and get a `~`.
+NOISE = {"input": 500, "cache_write": 100, "output": 100, "turns": 0.5, "cost": 0.002}
 
 
 def load(path: Path):
@@ -236,8 +245,7 @@ def render(report: dict) -> str:
     if len(report["cases"]) < report["cases_total"]:
         lines.append(f"partial iteration: {len(report['cases'])} of {report['cases_total']} cases")
     lines.append("")
-    labels = {"input": "total input", "cache_write": "cache write", "output": "output",
-              "turns": "turns", "cost": "cost"}
+    labels = LABELS
     header = f"{'case':<30} {'fired':<7} {'metric':<12} {'with':>10} {'without':>10} {'Δ':>10}"
     lines += [header, "-" * len(header)]
     for case_id, c in report["cases"].items():
@@ -285,23 +293,141 @@ def render(report: dict) -> str:
     return "\n".join(lines)
 
 
+def change(m: str, old, new) -> dict | None:
+    if old is None or new is None:
+        return None
+    diff = new - old
+    diff = round(diff, 4) if m == "cost" else round(diff, 1) if m == "turns" else int(diff)
+    pct = round(100 * diff / abs(old), 1) if old else None
+    return {"baseline": old, "current": new, "change": diff, "pct": pct,
+            "noise": abs(diff) < NOISE.get(m, 0)}
+
+
+def compare(baseline: dict, current: dict) -> dict:
+    """Current report vs a saved one: summary buckets, sizes, and each case's with-vs-without delta."""
+    warnings = []
+    if baseline.get("model") != current.get("model"):
+        warnings.append(f"model differs: baseline {baseline.get('model')}, now {current.get('model')}")
+    b_cases, c_cases = baseline.get("cases", {}), current.get("cases", {})
+    runs = lambda cases: sorted({(c.get("runs_with"), c.get("runs_without")) for c in cases.values()})
+    if runs(b_cases) != runs(c_cases):
+        warnings.append(f"runs per case differ: baseline {runs(b_cases)}, now {runs(c_cases)} (with/without)")
+
+    bs, cs = baseline.get("summary", {}), current.get("summary", {})
+    summary = {}
+    for bucket, metrics in (("listing_tax", ("cache_write",)), ("on_fire", METRICS)):
+        summary[bucket] = {m: change(m, bs.get(bucket, {}).get(m), cs.get(bucket, {}).get(m)) for m in metrics}
+        summary[bucket]["cases"] = [bs.get(bucket, {}).get("cases", 0), cs.get(bucket, {}).get("cases", 0)]
+
+    b_sizes, c_sizes = baseline.get("sizes", {}), current.get("sizes", {})
+    sizes = {}
+    for name in dict.fromkeys([*b_sizes, *c_sizes]):
+        ch = change("input", b_sizes.get(name), c_sizes.get(name))
+        # Sizes come from the files, not from a run, so no change in them is noise.
+        sizes[name] = {**ch, "noise": False} if ch else {"baseline": b_sizes.get(name), "current": c_sizes.get(name)}
+
+    cases = {}
+    for case_id in dict.fromkeys([*b_cases, *c_cases]):
+        b, c = b_cases.get(case_id), c_cases.get(case_id)
+        if b is None or c is None:
+            cases[case_id] = {"status": "added" if b is None else "removed"}
+            continue
+        cases[case_id] = {
+            "fired": [b.get("fired"), c.get("fired")],
+            "delta": {m: change(m, (b.get("delta") or {}).get(m), (c.get("delta") or {}).get(m))
+                      for m in ("input", "turns", "cost")},
+        }
+
+    same = (baseline.get("skill_hash"), baseline.get("iteration")) == \
+           (current.get("skill_hash"), current.get("iteration"))
+    return {
+        "baseline": {k: baseline.get(k) for k in ("iteration", "skill_hash", "model")},
+        "same_run": same,
+        "skill_changed": baseline.get("skill_hash") != current.get("skill_hash"),
+        "warnings": warnings,
+        "summary": summary,
+        "sizes": sizes,
+        "cases": cases,
+    }
+
+
+def fmt_change(m: str, ch: dict | None) -> str:
+    if ch is None:
+        return "-"
+    pct = f" ({ch['pct']:+g}%)" if ch.get("pct") is not None else ""
+    return ("~" if ch.get("noise") else "") + fmt_delta(m, ch["change"]) + pct
+
+
+def render_compare(cmp: dict, current: dict) -> str:
+    b = cmp["baseline"]
+    short = lambda h: (h or "?")[:12]
+    lines = ["", f"vs baseline: iteration {b['iteration']} skill {short(b['skill_hash'])} "
+                 f"-> iteration {current['iteration']} skill {short(current['skill_hash'])}"]
+    if cmp["same_run"]:
+        lines.append(f"  same run as the baseline: made eval {current['skill']} -- --runs 3 makes a new one")
+    elif not cmp["skill_changed"]:
+        lines.append("  skill unchanged since the baseline: differences are run-to-run noise")
+    lines += [f"  warning: {w}" for w in cmp["warnings"]]
+
+    header = f"  {'':<26} {'baseline':>10} {'now':>10} {'change':>20}"
+    lines += ["", header]
+    for bucket, title in (("listing_tax", "listing tax"), ("on_fire", "on-fire")):
+        n_old, n_new = cmp["summary"][bucket]["cases"]
+        if n_old != n_new:
+            lines.append(f"  {title}: {n_old} -> {n_new} cases, so the means cover different cases")
+        for m, ch in cmp["summary"][bucket].items():
+            if m == "cases":
+                continue
+            label = f"{title} {LABELS[m]}"
+            lines.append(f"  {label:<26} {fmt(m, (ch or {}).get('baseline')):>10} "
+                         f"{fmt(m, (ch or {}).get('current')):>10} {fmt_change(m, ch):>20}")
+
+    lines += ["", "  Sizes (~tokens)"]
+    for name, ch in cmp["sizes"].items():
+        old, new = ch.get("baseline"), ch.get("current")
+        tail = fmt_change("input", ch) if "change" in ch else ("new" if old is None else "removed")
+        lines.append(f"  {name:<40} {fmt('input', old):>8} {fmt('input', new):>8} {tail:>16}")
+
+    lines += ["", "  Per case: change in Δ (with − without)",
+              f"  {'case':<30} {'total input':>16} {'turns':>10} {'cost':>12}"]
+    for case_id, c in cmp["cases"].items():
+        if "status" in c:
+            lines.append(f"  {case_id:<30} {c['status']}")
+            continue
+        d = c["delta"]
+        line = (f"  {case_id:<30} {fmt_change('input', d['input']).split(' (')[0]:>16} "
+                f"{fmt_change('turns', d['turns']).split(' (')[0]:>10} "
+                f"{fmt_change('cost', d['cost']).split(' (')[0]:>12}")
+        if c["fired"][0] != c["fired"][1]:
+            line += f"  fired {c['fired'][0]} -> {c['fired'][1]}: moved bucket"
+        lines.append(line)
+    lines.append("  ~ = within run-to-run noise")
+    return "\n".join(lines)
+
+
 def main() -> int:
     p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     p.add_argument("workspace", type=Path, help="e.g. .evals/workspace/keep-digging-workspace")
     p.add_argument("--iteration", type=int, help="default: the latest")
     p.add_argument("--save", type=Path, help="write the report as JSON, e.g. <skill>/evals/tokens.json")
     p.add_argument("--json", action="store_true", help="print JSON instead of the table")
+    p.add_argument("--baseline", help="a saved report to compare with; - reads it from stdin")
     args = p.parse_args()
 
     report = build(args.workspace, args.iteration)
     text = json.dumps(report, indent=2, sort_keys=True, ensure_ascii=False) + "\n"
-    if args.save:
+    cmp = None
+    if args.baseline:
+        raw = sys.stdin.read() if args.baseline == "-" else Path(args.baseline).read_text(encoding="utf-8")
+        cmp = compare(json.loads(raw), report)
+    if args.save:  # the saved file is always the plain report, never the comparison
         args.save.parent.mkdir(parents=True, exist_ok=True)
         args.save.write_text(text, encoding="utf-8")
     if args.json:
-        print(text, end="")
+        out = {**report, "vs_baseline": cmp} if cmp else report
+        print(json.dumps(out, indent=2, sort_keys=True, ensure_ascii=False))
     else:
-        print(render(report))
+        print(render(report) + (render_compare(cmp, report) if cmp else ""))
     if args.save:
         print(f"\nsaved {args.save}", file=sys.stderr)
     return 0

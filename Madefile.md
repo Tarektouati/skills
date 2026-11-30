@@ -45,9 +45,15 @@ without the skill, in two buckets:
 - **On-fire cost**: cases where it fired. SKILL.md, references, and extra turns that each
   re-read the whole context. Levers: body and reference size, fewer turns.
 
-To measure a token-reduction pass: `made eval <skill> -- --runs 3`, then
-`made eval-tokens <skill> --save` (writes `<skill>/evals/tokens.json`), and commit. Edit the
-skill, repeat, and read `git diff <skill>/evals/tokens.json`.
+The baseline is `<skill>/evals/tokens.json` as committed. When a skill has one, `made eval-tokens`
+also compares the latest run with it: baseline, now, and change for each bucket, size, and case,
+with `~` on changes within run-to-run noise. To measure a token-reduction pass:
+
+1. Edit the skill, then `made eval <skill> -- --runs 3` (same model and runs as the baseline).
+2. `made eval-tokens <skill>` and read the "vs baseline" section, and `made eval-report <skill>`
+   to check the pass rate didn't drop.
+3. If it's better, `made eval-tokens <skill> --save` and commit it with the skill change: that's
+   the new baseline.
 
 To add a case, append it to the skill's `evals.json` (and `checks.json` for regex checks),
 then run `made eval-validate` and `made eval <skill> -- --eval-id <id>`.
@@ -98,7 +104,7 @@ done
 ```
 
 ### eval-tokens
-Token cost of one skill, or of every skill that has results: total input, output, turns and cost, with vs without the skill, split into listing tax and on-fire cost. No model calls. Usage: made eval-tokens [skill] [--save], where --save writes <skill>/evals/tokens.json.
+Token cost of one skill, or of every skill that has results: total input, output, turns and cost, with vs without the skill, split into listing tax and on-fire cost, and compared with the committed baseline (<skill>/evals/tokens.json) when there is one. No model calls. Usage: made eval-tokens [skill] [--save], where --save writes <skill>/evals/tokens.json.
 ```bash
 skills=() save=0
 for arg in "$@"; do
@@ -116,7 +122,12 @@ fi
 for skill in "${skills[@]}"; do
   args=(".evals/workspace/$skill-workspace")
   [ "$save" = 1 ] && args+=(--save "$skill/evals/tokens.json")
-  python3 .evals/tokens.py "${args[@]}"
+  # Compare with the committed baseline, not the working-tree file: after --save that file is this run.
+  if git cat-file -e "HEAD:$skill/evals/tokens.json" 2>/dev/null; then
+    git show "HEAD:$skill/evals/tokens.json" | python3 .evals/tokens.py "${args[@]}" --baseline -
+  else
+    python3 .evals/tokens.py "${args[@]}"
+  fi
   echo
 done
 ```

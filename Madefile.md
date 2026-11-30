@@ -31,6 +31,21 @@ Set one of:
   from the Claude Code transcript whether the skill fired.
 - **Results** land in `.evals/workspace/` (ignored by git).
 
+Token cost: ase's `tokens` number is uncached input + output only. Claude Code caches almost
+all of its context, so nearly every input token is a cache read or write, and that number
+misses most of a skill's cost. `made eval-tokens` reads the same results (no model calls) and
+compares total input (uncached + cache read + cache write), output, turns and cost with and
+without the skill, in two buckets:
+
+- **Listing tax**: cases where the skill did not fire. Its description is still in the system
+  prompt, so every session pays it. Lever: a shorter description.
+- **On-fire cost**: cases where it fired. SKILL.md, references, and extra turns that each
+  re-read the whole context. Levers: body and reference size, fewer turns.
+
+To measure a token-reduction pass: `made eval <skill> -- --runs 3`, then
+`made eval-tokens <skill> --save` (writes `<skill>/evals/tokens.json`), and commit. Edit the
+skill, repeat, and read `git diff <skill>/evals/tokens.json`.
+
 To add a case, append it to the skill's `evals.json` (and `checks.json` for regex checks),
 then run `made eval-validate` and `made eval <skill> -- --eval-id <id>`.
 
@@ -77,4 +92,28 @@ for dir in .evals/workspace/*-workspace; do
   echo
 done
 [ "$found" = 1 ] || { echo "No eval results yet: run made eval <skill>." >&2; exit 1; }
+```
+
+### eval-tokens
+Token cost of one skill, or of every skill that has results: total input, output, turns and cost, with vs without the skill, split into listing tax and on-fire cost. No model calls. Usage: made eval-tokens [skill] [--save], where --save writes <skill>/evals/tokens.json.
+```bash
+skills=() save=0
+for arg in "$@"; do
+  case "$arg" in
+    --save) save=1 ;;
+    *) skills+=("$arg") ;;
+  esac
+done
+if [ ${#skills[@]} -eq 0 ]; then
+  for dir in .evals/workspace/*-workspace; do
+    [ -d "$dir" ] && skills+=("$(basename "$dir" -workspace)")
+  done
+fi
+[ ${#skills[@]} -gt 0 ] || { echo "No eval results yet: run made eval <skill>." >&2; exit 1; }
+for skill in "${skills[@]}"; do
+  args=(".evals/workspace/$skill-workspace")
+  [ "$save" = 1 ] && args+=(--save "$skill/evals/tokens.json")
+  python3 .evals/tokens.py "${args[@]}"
+  echo
+done
 ```

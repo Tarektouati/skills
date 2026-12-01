@@ -29,9 +29,10 @@ Pull a surface fact down, one "why" at a time, to the constraint that produces i
 4. [bedrock] (source)
 
 Root: [one plain-language line]
+Note: [optional, one line: a real defect found on the way]
 ```
 
-Keep each layer to 1–2 lines. No preamble, no recap, and no side findings or review
-section: answer only the question asked.
+Keep each layer to 1–2 lines. No preamble, no recap, no review section. If you spotted a
+real defect on the way (a bug, not a style nit), add one `Note:` line after Root.
 
 This is for understanding how something works, not postmortem Five Whys ("what broke").

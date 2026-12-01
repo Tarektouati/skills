@@ -12,6 +12,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 HERE = Path(__file__).resolve().parent
 
@@ -95,6 +96,19 @@ class CacheSkewTest(unittest.TestCase):
         # Two of three without-skill runs made an extra request, so they read the context twice.
         arms = {"with": [(12_000, 1)] * 3, "without": [(12_000, 1), (24_000, 2), (24_000, 2)]}
         self.assertEqual(self.skew(arms), {})
+
+    def test_listed_description_read_on_later_requests_is_not_skew(self):
+        # 5 requests on a cold cache: the with-skill arm re-reads its ~158-token description 4 times.
+        arms = {"with": [(12_632, 5)] * 3, "without": [(12_000, 5)] * 3}
+        with mock.patch.object(tokens, "frontmatter", return_value=(158, True)):
+            self.assertEqual(self.skew(arms), {})
+        with mock.patch.object(tokens, "frontmatter", return_value=(158, False)):  # not listed: no allowance
+            self.assertEqual(self.skew(arms), {"no-trigger": 632})
+
+    def test_skew_beyond_the_description_is_still_flagged(self):
+        arms = {"with": [(14_632, 5)] * 3, "without": [(12_000, 5)] * 3}
+        with mock.patch.object(tokens, "frontmatter", return_value=(158, True)):
+            self.assertEqual(self.skew(arms), {"no-trigger": 2000})
 
     def test_falls_back_to_all_runs_without_request_counts(self):
         self.assertEqual(self.skew({"with": [(14_000, None)] * 3, "without": [(12_000, None)] * 3}),

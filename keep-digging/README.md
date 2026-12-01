@@ -2,7 +2,7 @@
 
 A learning skill. You keep asking "why" about unfamiliar code, systems, or concepts, one layer at a time, until you reach bedrock. It's based on how Tibo Sottiaux (Codex/OpenAI) described learning fast on The Pragmatic Engineer. It is **not** the incident-postmortem Five Whys: the goal is understanding how something works, not finding what broke.
 
-- `SKILL.md`: when to use it, the digging process, and the output shape.
+- `SKILL.md`: the trigger description, the digging process, and the output shape.
 
 ## Install
 

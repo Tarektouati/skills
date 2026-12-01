@@ -8,7 +8,8 @@
       "(?i)toLowerCase|lower-?cas",
       "search-api\\.md",
       "(?i)collation|case[- ]insensitiv"
-    ]
+    ],
+    "output_max_lines": 25
   },
   "marks-assumptions": {
     "output_matches": [
@@ -27,7 +28,8 @@
     "output_matches": [
       "60",
       "(?i)max-age|cache-control"
-    ]
+    ],
+    "output_max_lines": 25
   },
   "trigger-onboarding": {
     "output_matches": [

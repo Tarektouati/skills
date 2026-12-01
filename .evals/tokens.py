@@ -2,17 +2,28 @@
 """Token cost of a skill, from existing ase eval results. No model calls.
 
     python3 .evals/tokens.py .evals/workspace/<skill>-workspace [--iteration N] [--save PATH] [--json]
-                             [--baseline PATH|-]
+                             [--baseline PATH|-] [--force]
 
 ase's `tokens` is uncached input + output only. Claude Code caches almost all of its context, so
 nearly every input token is a cache read or write, and ase leaves those out. This report counts
-total input (uncached + cache read + cache write), output, turns and cost, with and without the
-skill, and splits the difference into:
+total input (uncached + cache read + cache write), output, requests, tool turns and cost, with and
+without the skill, and splits the difference into:
 
 - listing tax: cases where the skill did not fire. The skill's description is still in the
   system prompt, so this is what the skill costs every session.
 - on-fire cost: cases where it fired. SKILL.md, references, and extra turns that each re-read
   the whole context.
+
+Requests are model calls, each of which re-reads the cached context, so they are what costs
+tokens. The post-grade hook counts them from the transcript (outputs/requests.json); older runs
+don't have it and show `-`. Tool turns (claude -p's num_turns) go up with every tool call and are
+kept for reference only.
+
+Cache warmth guard: the cache has a 1-hour TTL, so runs close together can find part of each
+other's prompt already cached. Total input doesn't change, but tokens move from cache write to
+cache read, and cache write and cost go with them. In cases where the skill doesn't fire, both arms
+should read about the same from cache. When the with-skill arm reads more than SKEW extra (median
+of the runs), the report warns, and --save refuses to write unless --force is given.
 
 --baseline compares this run with a saved report (made eval-tokens pipes in the committed
 <skill>/evals/tokens.json). Changes smaller than NOISE are marked `~`: with 3 runs per case,
@@ -26,13 +37,16 @@ import json
 import re
 import sys
 from pathlib import Path
-from statistics import mean
+from statistics import mean, median
 
-METRICS = ("input", "cache_write", "output", "turns", "cost")
+METRICS = ("input", "cache_write", "output", "requests", "turns", "cost")
 LABELS = {"input": "total input", "cache_write": "cache write", "output": "output",
-          "turns": "turns", "cost": "cost"}
+          "requests": "requests", "turns": "tool turns", "cost": "cost"}
 # Changes below these are within run-to-run noise and get a `~`.
-NOISE = {"input": 500, "cache_write": 100, "output": 100, "turns": 0.5, "cost": 0.002}
+NOISE = {"input": 500, "cache_write": 100, "output": 100, "requests": 0.5, "turns": 0.5, "cost": 0.002}
+# Extra cache read (tokens) by the with-skill arm, in a case where the skill didn't fire, past which
+# the cache was warmer for one arm. Clean runs show 0-375; a skewed one showed ~1.9k.
+SKEW = 500
 
 
 def load(path: Path):
@@ -73,12 +87,15 @@ def read_run(run_dir: Path) -> dict | None:
     uncached = timing.get("non_cached_input_tokens") or 0
     read = timing.get("cached_tokens") or 0
     write = timing.get("cache_creation_tokens") or 0
+    requests = load(run_dir / "outputs" / "requests.json")
     return {
         "meta": meta,
         "error": bool(stdout.get("is_error")) or timing.get("exit_code") not in (0, None),
         "input": uncached + read + write,
         "cache_write": write,
+        "cache_read": read,
         "output": timing.get("output_tokens") or 0,
+        "requests": requests.get("requests") if isinstance(requests, dict) else None,
         "turns": stdout.get("num_turns") or 0,
         "cost": timing.get("cost_usd") or 0.0,
     }
@@ -90,23 +107,29 @@ def run_dirs(arm: Path) -> list[Path]:
     return runs or ([arm] if arm.is_dir() else [])
 
 
+def mean_of(values) -> float | None:
+    """Mean of the values that are known; None when none are (e.g. requests in older runs)."""
+    known = [v for v in values if v is not None]
+    return mean(known) if known else None
+
+
 def averages(runs: list[dict]) -> dict | None:
     if not runs:
         return None
-    return {m: mean(r[m] for r in runs) for m in METRICS}
+    return {m: mean_of(r[m] for r in runs) for m in METRICS}
 
 
 def rounded(values: dict | None) -> dict | None:
     if values is None:
         return None
-    return {m: round(v, 4) if m == "cost" else round(v, 1) if m == "turns" else int(round(v))
-            for m, v in values.items()}
+    return {m: None if v is None else round(v, 4) if m == "cost" else round(v, 1) if m in ("turns", "requests")
+            else int(round(v)) for m, v in values.items()}
 
 
 def delta(a: dict | None, b: dict | None) -> dict | None:
     if a is None or b is None:
         return None
-    return {m: a[m] - b[m] for m in METRICS}
+    return {m: None if a[m] is None or b[m] is None else a[m] - b[m] for m in METRICS}
 
 
 def frontmatter(skill_md: Path) -> tuple[int | None, bool]:
@@ -156,6 +179,7 @@ def build(workspace: Path, iteration: int | None) -> dict:
     repo = Path(__file__).resolve().parent.parent
 
     cases: dict[str, dict] = {}
+    skew: dict[str, int] = {}
     run_meta: dict = {}
     for agent_dir in sorted(it_dir.glob("eval-*/claude-code")):
         arms: dict[str, list[dict]] = {"with": [], "without": []}
@@ -185,6 +209,10 @@ def build(workspace: Path, iteration: int | None) -> dict:
         else:
             status = fired[0] if fired else "unknown"
         w, wo = averages(arms["with"]), averages(arms["without"])
+        if status == "no" and arms["with"] and arms["without"]:
+            extra = median(r["cache_read"] for r in arms["with"]) - median(r["cache_read"] for r in arms["without"])
+            if extra > SKEW:
+                skew[eval_id] = int(extra)
         cases[eval_id] = {
             "should_trigger": should.get(eval_id, True),
             "fired": status,
@@ -199,7 +227,7 @@ def build(workspace: Path, iteration: int | None) -> dict:
         ds = [c["delta"] for c in cases.values() if c["fired"] == status and c["delta"]]
         out = {"cases": len(ds)}
         if ds:
-            out.update(rounded({m: mean(d[m] for d in ds) for m in METRICS}) or {})
+            out.update(rounded({m: mean_of(d[m] for d in ds) for m in METRICS}) or {})
             out = {k: v for k, v in out.items() if k == "cases" or k in metrics}
         return out
 
@@ -219,6 +247,7 @@ def build(workspace: Path, iteration: int | None) -> dict:
             "on_fire": bucket("yes", METRICS),
         },
         "cases": cases,
+        "cache_skew": skew,
     }
 
 
@@ -227,7 +256,7 @@ def fmt(m: str, v) -> str:
         return "-"
     if m == "cost":
         return f"${v:.4f}"
-    if m == "turns":
+    if m in ("turns", "requests"):
         return f"{v:g}"
     return f"{v:,}"
 
@@ -277,6 +306,11 @@ def render(report: dict) -> str:
                      + ", ".join(f"{labels[m]} {fmt_delta(m, fire[m])}" for m in METRICS))
     else:
         lines.append("  on-fire cost (no case where the skill fired)")
+    skew = report.get("cache_skew") or {}
+    if skew:
+        extra = ", ".join(f"{k} +{v:,}" for k, v in skew.items())
+        lines += ["", f"cache warmth skew in {', '.join(skew)} (with-skill arm read more from cache: {extra}): "
+                      "cache write and cost are unreliable; rerun after an hour"]
 
     lines += ["", "Sizes (~tokens, chars/4)"]
     for name, tokens in report["sizes"].items():
@@ -297,7 +331,7 @@ def change(m: str, old, new) -> dict | None:
     if old is None or new is None:
         return None
     diff = new - old
-    diff = round(diff, 4) if m == "cost" else round(diff, 1) if m == "turns" else int(diff)
+    diff = round(diff, 4) if m == "cost" else round(diff, 1) if m in ("turns", "requests") else int(diff)
     pct = round(100 * diff / abs(old), 1) if old else None
     return {"baseline": old, "current": new, "change": diff, "pct": pct,
             "noise": abs(diff) < NOISE.get(m, 0)}
@@ -335,7 +369,7 @@ def compare(baseline: dict, current: dict) -> dict:
         cases[case_id] = {
             "fired": [b.get("fired"), c.get("fired")],
             "delta": {m: change(m, (b.get("delta") or {}).get(m), (c.get("delta") or {}).get(m))
-                      for m in ("input", "turns", "cost")},
+                      for m in ("input", "requests", "turns", "cost")},
         }
 
     same = (baseline.get("skill_hash"), baseline.get("iteration")) == \
@@ -389,13 +423,14 @@ def render_compare(cmp: dict, current: dict) -> str:
         lines.append(f"  {name:<40} {fmt('input', old):>8} {fmt('input', new):>8} {tail:>16}")
 
     lines += ["", "  Per case: change in Δ (with − without)",
-              f"  {'case':<30} {'total input':>16} {'turns':>10} {'cost':>12}"]
+              f"  {'case':<30} {'total input':>16} {'requests':>10} {'tool turns':>10} {'cost':>12}"]
     for case_id, c in cmp["cases"].items():
         if "status" in c:
             lines.append(f"  {case_id:<30} {c['status']}")
             continue
         d = c["delta"]
         line = (f"  {case_id:<30} {fmt_change('input', d['input']).split(' (')[0]:>16} "
+                f"{fmt_change('requests', d.get('requests')).split(' (')[0]:>10} "
                 f"{fmt_change('turns', d['turns']).split(' (')[0]:>10} "
                 f"{fmt_change('cost', d['cost']).split(' (')[0]:>12}")
         if c["fired"][0] != c["fired"][1]:
@@ -412,15 +447,17 @@ def main() -> int:
     p.add_argument("--save", type=Path, help="write the report as JSON, e.g. <skill>/evals/tokens.json")
     p.add_argument("--json", action="store_true", help="print JSON instead of the table")
     p.add_argument("--baseline", help="a saved report to compare with; - reads it from stdin")
+    p.add_argument("--force", action="store_true", help="--save even when the cache warmth guard fires")
     args = p.parse_args()
 
     report = build(args.workspace, args.iteration)
     text = json.dumps(report, indent=2, sort_keys=True, ensure_ascii=False) + "\n"
+    refused = bool(args.save and report["cache_skew"] and not args.force)
     cmp = None
     if args.baseline:
         raw = sys.stdin.read() if args.baseline == "-" else Path(args.baseline).read_text(encoding="utf-8")
         cmp = compare(json.loads(raw), report)
-    if args.save:  # the saved file is always the plain report, never the comparison
+    if args.save and not refused:  # the saved file is always the plain report, never the comparison
         args.save.parent.mkdir(parents=True, exist_ok=True)
         args.save.write_text(text, encoding="utf-8")
     if args.json:
@@ -428,6 +465,10 @@ def main() -> int:
         print(json.dumps(out, indent=2, sort_keys=True, ensure_ascii=False))
     else:
         print(render(report) + (render_compare(cmp, report) if cmp else ""))
+    if refused:
+        print(f"\nnot saved {args.save}: cache warmth skew (rerun after an hour, or --force to save anyway)",
+              file=sys.stderr)
+        return 1
     if args.save:
         print(f"\nsaved {args.save}", file=sys.stderr)
     return 0

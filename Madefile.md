@@ -51,7 +51,9 @@ go up with every tool call and are only there for reference.
 
 If `made eval-tokens` warns about **cache warmth skew**, one arm found more of its prompt already
 cached (the cache lives an hour), so cache write and cost are off while total input is not. Rerun
-after an hour instead of saving: `--save` refuses a skewed run unless you add `--force`.
+after an hour instead of saving: `--save` refuses a skewed run unless you add `--force`. Cases
+where the two arms made different numbers of requests can't be compared, and are listed as not
+checked; more runs (`--runs 3`) make a match likelier.
 
 The baseline is `<skill>/evals/tokens.json` as committed. When a skill has one, `made eval-tokens`
 also compares the latest run with it: baseline, now, and change for each bucket, size, and case,

@@ -21,12 +21,16 @@ kept for reference only.
 
 Cache warmth guard: the cache has a 1-hour TTL, so runs close together can find part of each
 other's prompt already cached. Total input doesn't change, but tokens move from cache write to
-cache read, and cache write and cost go with them. In cases where the skill doesn't fire, both arms
-should read about the same from cache, except for the skill's description: only the with-skill
-prompt lists it, so every request after the first reads it again. When either arm reads more than
-SKEW beyond that (median of the runs that made the same number of requests, so an extra request
-isn't mistaken for warmth), the report warns, and --save refuses to write unless --force is given.
-Results from before request counts were recorded get no description allowance.
+cache read, and cache write and cost go with them. In a case where the skill doesn't fire and both
+arms make n requests, the with-skill prompt is longer by the skill's listing, L tokens per request:
+on a clean cache it writes them once and reads them on the n − 1 later requests, so the cache-read
+gap is L·(n − 1) and the total-input gap is L·n. Warmth moves X tokens from write to read without
+changing total input, so X = read gap − input gap·(n − 1)/n. That measures L from the run itself
+(it varies between runs: ~125 to ~250 for keep-digging) instead of estimating it. When |X| > SKEW
+(medians over the runs whose request count both arms share), the report warns, and --save refuses
+to write unless --force is given. Cases where the arms made different numbers of requests can't
+be compared and are listed as not checked. Results from before request counts were recorded fall
+back to the plain cache-read gap.
 
 --baseline compares this run with a saved report (made eval-tokens pipes in the committed
 <skill>/evals/tokens.json). Changes smaller than NOISE are marked `~`: with 3 runs per case,
@@ -47,9 +51,8 @@ LABELS = {"input": "total input", "cache_write": "cache write", "output": "outpu
           "requests": "requests", "turns": "tool turns", "cost": "cost"}
 # Changes below these are within run-to-run noise and get a `~`.
 NOISE = {"input": 500, "cache_write": 100, "output": 100, "requests": 0.5, "turns": 0.5, "cost": 0.002}
-# Extra cache read (tokens) by either arm, in a case where the skill didn't fire, past which the
-# cache was warmer for one arm. Measured after allowing the listed description (chars/4) once per
-# request after the first: clean keep-digging runs grow ~125 per extra request, a skewed one ~1.9k.
+# Tokens moved between cache write and read (X above) past which the cache was warmer for one arm,
+# in a case where the skill didn't fire. Clean keep-digging runs show |X| < 20; a skewed one ~1.9k.
 SKEW = 500
 
 
@@ -136,24 +139,22 @@ def delta(a: dict | None, b: dict | None) -> dict | None:
     return {m: None if a[m] is None or b[m] is None else a[m] - b[m] for m in METRICS}
 
 
-def cache_read_gap(with_runs: list[dict], without_runs: list[dict], per_request: int = 0) -> float | None:
-    """Median cache read, with − without, beyond the description's expected reads. Each request
-    re-reads the context, so when request counts are known, compare only runs with the same
-    count n (the most common one both arms share) and subtract per_request × (n − 1): the first
-    request writes the listed description, every later one reads it. None when there's nothing
-    comparable."""
-    n = None
-    if all(r["requests"] is not None for r in with_runs + without_runs):
-        shared = {r["requests"] for r in with_runs} & {r["requests"] for r in without_runs}
-        if not shared:
-            return None
-        n = max(sorted(shared), key=lambda k: sum(r["requests"] == k for r in with_runs + without_runs))
-        with_runs = [r for r in with_runs if r["requests"] == n]
-        without_runs = [r for r in without_runs if r["requests"] == n]
+def cache_skew_of(with_runs: list[dict], without_runs: list[dict]) -> float | None:
+    """X, the tokens warmth moved from cache write to read (with − without; see the docstring).
+    None when the arms made no common number of requests, so they can't be compared."""
     if not with_runs or not without_runs:
         return None
-    expected = per_request * (n - 1) if n else 0
-    return median(r["cache_read"] for r in with_runs) - median(r["cache_read"] for r in without_runs) - expected
+    gap = lambda m, w, wo: median(r[m] for r in w) - median(r[m] for r in wo)
+    if any(r["requests"] is None for r in with_runs + without_runs):
+        # Older results without request counts: the plain cache-read gap.
+        return gap("cache_read", with_runs, without_runs)
+    shared = {r["requests"] for r in with_runs} & {r["requests"] for r in without_runs}
+    if not shared:
+        return None
+    n = max(sorted(shared), key=lambda k: sum(r["requests"] == k for r in with_runs + without_runs))
+    w = [r for r in with_runs if r["requests"] == n]
+    wo = [r for r in without_runs if r["requests"] == n]
+    return gap("cache_read", w, wo) - gap("input", w, wo) * (n - 1) / n
 
 
 def frontmatter(skill_md: Path) -> tuple[int | None, bool]:
@@ -201,11 +202,10 @@ def build(workspace: Path, iteration: int | None) -> dict:
     should = {str(e["id"]): bool(e.get("should_trigger", True)) for e in evals_meta.get("evals", [])}
     skill = evals_meta.get("skill_name") or workspace.name.removesuffix("-workspace")
     repo = Path(__file__).resolve().parent.parent
-    description, listed = frontmatter(repo / skill / "SKILL.md")
-    per_request = description if listed and description else 0
 
     cases: dict[str, dict] = {}
     skew: dict[str, int] = {}
+    unchecked: list[str] = []
     run_meta: dict = {}
     for agent_dir in sorted(it_dir.glob("eval-*/claude-code")):
         arms: dict[str, list[dict]] = {"with": [], "without": []}
@@ -235,9 +235,12 @@ def build(workspace: Path, iteration: int | None) -> dict:
         else:
             status = fired[0] if fired else "unknown"
         w, wo = averages(arms["with"]), averages(arms["without"])
-        extra = cache_read_gap(arms["with"], arms["without"], per_request) if status == "no" else None
-        if extra is not None and abs(extra) > SKEW:
-            skew[eval_id] = int(extra)
+        if status == "no" and arms["with"] and arms["without"]:
+            extra = cache_skew_of(arms["with"], arms["without"])
+            if extra is None:
+                unchecked.append(eval_id)
+            elif abs(extra) > SKEW:
+                skew[eval_id] = int(extra)
         cases[eval_id] = {
             "should_trigger": should.get(eval_id, True),
             "fired": status,
@@ -256,6 +259,7 @@ def build(workspace: Path, iteration: int | None) -> dict:
             out = {k: v for k, v in out.items() if k == "cases" or k in metrics}
         return out
 
+    description, listed = frontmatter(repo / skill / "SKILL.md")
     return {
         "skill": skill,
         "skill_hash": evals_meta.get("skill_hash"),
@@ -272,6 +276,7 @@ def build(workspace: Path, iteration: int | None) -> dict:
         },
         "cases": cases,
         "cache_skew": skew,
+        "cache_unchecked": unchecked,
     }
 
 
@@ -333,8 +338,12 @@ def render(report: dict) -> str:
     skew = report.get("cache_skew") or {}
     if skew:
         extra = ", ".join(f"{k} {fmt_delta('input', v)}" for k, v in skew.items())
-        lines += ["", f"cache warmth skew in {', '.join(skew)} (with − without cache read, beyond the description's expected reads: {extra}): "
-                      "cache write and cost are unreliable; rerun after an hour"]
+        lines += ["", f"cache warmth skew in {', '.join(skew)} (tokens moved from cache write to read, with − without: "
+                      f"{extra}): cache write and cost are unreliable; rerun after an hour"]
+    unchecked = report.get("cache_unchecked") or []
+    if unchecked:
+        lines += ["", f"not checked for cache skew (the two arms made different numbers of requests): "
+                      f"{', '.join(unchecked)}; more runs (--runs 3) make a match likelier"]
 
     lines += ["", "Sizes (~tokens, chars/4)"]
     for name, tokens in report["sizes"].items():

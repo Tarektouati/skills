@@ -36,14 +36,22 @@ Set one of:
 Token cost: ase's `tokens` number is uncached input + output only. Claude Code caches almost
 all of its context, so nearly every input token is a cache read or write, and that number
 misses most of a skill's cost. `made eval-tokens` reads the same results (no model calls) and
-compares total input (uncached + cache read + cache write), output, turns and cost with and
-without the skill, in two buckets:
+compares total input (uncached + cache read + cache write), output, requests, tool turns and cost
+with and without the skill, in two buckets:
 
 - **Listing tax**: cases where the skill did not fire. Its description is still in the system
   prompt, so every session pays it. Lever: a shorter description. A skill with
   `disable-model-invocation: true` isn't listed, so it pays ~0 and that lever doesn't apply.
 - **On-fire cost**: cases where it fired. SKILL.md, references, and extra turns that each
-  re-read the whole context. Levers: body and reference size, fewer turns.
+  re-read the whole context. Levers: body and reference size, fewer requests.
+
+**Requests** are model calls, and each one re-reads the whole cached context, so they are what
+costs tokens (the post-grade hook counts them from the transcript). **Tool turns** (`num_turns`)
+go up with every tool call and are only there for reference.
+
+If `made eval-tokens` warns about **cache warmth skew**, one arm found more of its prompt already
+cached (the cache lives an hour), so cache write and cost are off while total input is not. Rerun
+after an hour instead of saving: `--save` refuses a skewed run unless you add `--force`.
 
 The baseline is `<skill>/evals/tokens.json` as committed. When a skill has one, `made eval-tokens`
 also compares the latest run with it: baseline, now, and change for each bucket, size, and case,
@@ -104,12 +112,13 @@ done
 ```
 
 ### eval-tokens
-Token cost of one skill, or of every skill that has results: total input, output, turns and cost, with vs without the skill, split into listing tax and on-fire cost, and compared with the committed baseline (<skill>/evals/tokens.json) when there is one. No model calls. Usage: made eval-tokens [skill] [--save], where --save writes <skill>/evals/tokens.json.
+Token cost of one skill, or of every skill that has results: total input, output, requests, tool turns and cost, with vs without the skill, split into listing tax and on-fire cost, and compared with the committed baseline (<skill>/evals/tokens.json) when there is one. No model calls. Usage: made eval-tokens [skill] [--save [--force]], where --save writes <skill>/evals/tokens.json (refused on cache warmth skew unless --force).
 ```bash
-skills=() save=0
+skills=() save=0 force=0
 for arg in "$@"; do
   case "$arg" in
     --save) save=1 ;;
+    --force) force=1 ;;
     *) skills+=("$arg") ;;
   esac
 done
@@ -122,6 +131,7 @@ fi
 for skill in "${skills[@]}"; do
   args=(".evals/workspace/$skill-workspace")
   [ "$save" = 1 ] && args+=(--save "$skill/evals/tokens.json")
+  [ "$force" = 1 ] && args+=(--force)
   # Compare with the committed baseline, not the working-tree file: after --save that file is this run.
   if git cat-file -e "HEAD:$skill/evals/tokens.json" 2>/dev/null; then
     git show "HEAD:$skill/evals/tokens.json" | python3 .evals/tokens.py "${args[@]}" --baseline -

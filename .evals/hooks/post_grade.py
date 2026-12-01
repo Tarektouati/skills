@@ -21,6 +21,12 @@ Prints a JSON list of {text, passed, evidence} that ase merges into grading.json
                                               (written by the case's .stubs/setup.sh)
    Graded in both arms, so they count towards the with/without-skill delta.
 
+3. Request count. `num_turns` in claude -p's JSON counts tool calls, not model requests, and
+   each request re-reads the cached context. The transcript has one assistant message.id per
+   request, and ase.sh wipes the transcripts before the next run, so we count them here and
+   write {"requests": N} to $ASE_OUTPUT_DIR/requests.json for .evals/tokens.py. Both arms.
+   This is a sidecar file, not a check: it doesn't change pass rates.
+
 Standard library only.
 """
 from __future__ import annotations
@@ -99,6 +105,36 @@ def skill_fired(transcript: Path, skill: str) -> str | None:
                 if name == "Read" and str(tool_input.get("file_path", "")).endswith(skill_md):
                     return f"Read {tool_input.get('file_path')}"
     return None
+
+
+def count_requests(transcripts: list[Path]) -> int:
+    """Model requests in these transcripts: distinct message.id of assistant events."""
+    ids = set()
+    for transcript in transcripts:
+        with transcript.open(encoding="utf-8", errors="replace") as f:
+            for line in f:
+                try:
+                    event = json.loads(line)
+                except json.JSONDecodeError:
+                    continue
+                if not isinstance(event, dict) or event.get("type") != "assistant":
+                    continue
+                message = event.get("message")
+                if isinstance(message, dict) and message.get("id"):
+                    ids.add(message["id"])
+    return len(ids)
+
+
+def save_requests(workspace: Path, output_dir: Path) -> None:
+    # No transcript: write nothing, so tokens.py shows "-" instead of a false 0.
+    transcripts = transcripts_for(workspace)
+    if not transcripts:
+        return
+    try:
+        requests = count_requests(transcripts)
+        (output_dir / "requests.json").write_text(json.dumps({"requests": requests}), encoding="utf-8")
+    except OSError:
+        pass  # a sidecar must never break grading
 
 
 def trigger_check(workspace: Path, skill: str, should_trigger: bool) -> dict:
@@ -183,6 +219,7 @@ def main() -> int:
     # A failed agent run (bad API key, rate limit, CLI that never started...) must not "pass"
     # the negative checks. claude -p always prints a JSON object when it gets to run at all.
     if env("ASE_AGENT") == "claude-code":
+        save_requests(workspace, output_dir)
         stdout_file = output_dir / "stdout.log"
         text = stdout_file.read_text(encoding="utf-8", errors="replace") if stdout_file.is_file() else ""
         try:

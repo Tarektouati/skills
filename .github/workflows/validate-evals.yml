@@ -37,3 +37,6 @@ jobs:
 
       - name: Validate eval suites
         run: made eval-validate
+
+      - name: Test eval tooling
+        run: made eval-test

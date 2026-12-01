@@ -12,8 +12,8 @@ Every skill has an eval suite in `<skill>/evals/evals.json`, in the
 [agent-skill-eval](https://pypi.org/project/agent-skill-eval/) (`ase`) runs each case
 against Claude Code (`claude -p`), with and without the skill. There is no LLM judge: every
 check is deterministic (regexes on the output, the stub call log, git state). Runs are local
-only, because they call Claude and use your quota. CI only runs `made eval-validate`, with
-no model calls.
+only, because they call Claude and use your quota. CI only runs `made eval-validate` and
+`made eval-test`, with no model calls.
 
 Auth: each run uses an empty Claude config dir, so your normal login isn't visible to it.
 Set one of:
@@ -79,6 +79,12 @@ Validates every evals.json against the ase schema. No model calls.
 .evals/ase.sh validate-all --root .
 ```
 
+### eval-test
+Unit tests for the eval tooling (.evals/tokens.py and the post-grade hook). No model calls.
+```bash
+python3 -m unittest discover -s .evals -p 'test_*.py'
+```
+
 ### eval
 Runs the evals of the given skills, or of every skill when none is given. Usage: made eval [skill...] [-- ase run flags], e.g. made eval flock -- --eval-id cleanup-asks-first.
 ```bash
@@ -128,16 +134,19 @@ if [ ${#skills[@]} -eq 0 ]; then
   done
 fi
 [ ${#skills[@]} -gt 0 ] || { echo "No eval results yet: run made eval <skill>." >&2; exit 1; }
+failed=0
 for skill in "${skills[@]}"; do
   args=(".evals/workspace/$skill-workspace")
   [ "$save" = 1 ] && args+=(--save "$skill/evals/tokens.json")
   [ "$force" = 1 ] && args+=(--force)
   # Compare with the committed baseline, not the working-tree file: after --save that file is this run.
   if git cat-file -e "HEAD:$skill/evals/tokens.json" 2>/dev/null; then
-    git show "HEAD:$skill/evals/tokens.json" | python3 .evals/tokens.py "${args[@]}" --baseline -
+    git show "HEAD:$skill/evals/tokens.json" | python3 .evals/tokens.py "${args[@]}" --baseline - || failed=1
   else
-    python3 .evals/tokens.py "${args[@]}"
+    python3 .evals/tokens.py "${args[@]}" || failed=1
   fi
   echo
 done
+# A refused --save (cache warmth skew) must fail the task, not just print a line among reports.
+exit "$failed"
 ```

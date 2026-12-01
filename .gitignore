@@ -1,3 +1,4 @@
 .evals/workspace/
 .evals/node_modules/
 eval-workspace/
+__pycache__/

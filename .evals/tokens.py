@@ -22,8 +22,9 @@ kept for reference only.
 Cache warmth guard: the cache has a 1-hour TTL, so runs close together can find part of each
 other's prompt already cached. Total input doesn't change, but tokens move from cache write to
 cache read, and cache write and cost go with them. In cases where the skill doesn't fire, both arms
-should read about the same from cache. When the with-skill arm reads more than SKEW extra (median
-of the runs), the report warns, and --save refuses to write unless --force is given.
+should read about the same from cache. When either arm reads more than SKEW extra (median of the
+runs that made the same number of requests, so an extra request isn't mistaken for warmth), the
+report warns, and --save refuses to write unless --force is given.
 
 --baseline compares this run with a saved report (made eval-tokens pipes in the committed
 <skill>/evals/tokens.json). Changes smaller than NOISE are marked `~`: with 3 runs per case,
@@ -44,8 +45,8 @@ LABELS = {"input": "total input", "cache_write": "cache write", "output": "outpu
           "requests": "requests", "turns": "tool turns", "cost": "cost"}
 # Changes below these are within run-to-run noise and get a `~`.
 NOISE = {"input": 500, "cache_write": 100, "output": 100, "requests": 0.5, "turns": 0.5, "cost": 0.002}
-# Extra cache read (tokens) by the with-skill arm, in a case where the skill didn't fire, past which
-# the cache was warmer for one arm. Clean runs show 0-375; a skewed one showed ~1.9k.
+# Extra cache read (tokens) by either arm, in a case where the skill didn't fire, past which the
+# cache was warmer for one arm. Clean runs show 0-375; a skewed one showed ~1.9k.
 SKEW = 500
 
 
@@ -132,6 +133,22 @@ def delta(a: dict | None, b: dict | None) -> dict | None:
     return {m: None if a[m] is None or b[m] is None else a[m] - b[m] for m in METRICS}
 
 
+def cache_read_gap(with_runs: list[dict], without_runs: list[dict]) -> float | None:
+    """Median cache read, with − without. Each request re-reads the context, so when request
+    counts are known, compare only runs with the same count (the most common one both arms
+    share); None when there's nothing comparable."""
+    if all(r["requests"] is not None for r in with_runs + without_runs):
+        shared = {r["requests"] for r in with_runs} & {r["requests"] for r in without_runs}
+        if not shared:
+            return None
+        n = max(sorted(shared), key=lambda k: sum(r["requests"] == k for r in with_runs + without_runs))
+        with_runs = [r for r in with_runs if r["requests"] == n]
+        without_runs = [r for r in without_runs if r["requests"] == n]
+    if not with_runs or not without_runs:
+        return None
+    return median(r["cache_read"] for r in with_runs) - median(r["cache_read"] for r in without_runs)
+
+
 def frontmatter(skill_md: Path) -> tuple[int | None, bool]:
     """(~description tokens, whether the description is in the model's skill listing)."""
     if not skill_md.is_file():
@@ -209,10 +226,9 @@ def build(workspace: Path, iteration: int | None) -> dict:
         else:
             status = fired[0] if fired else "unknown"
         w, wo = averages(arms["with"]), averages(arms["without"])
-        if status == "no" and arms["with"] and arms["without"]:
-            extra = median(r["cache_read"] for r in arms["with"]) - median(r["cache_read"] for r in arms["without"])
-            if extra > SKEW:
-                skew[eval_id] = int(extra)
+        extra = cache_read_gap(arms["with"], arms["without"]) if status == "no" else None
+        if extra is not None and abs(extra) > SKEW:
+            skew[eval_id] = int(extra)
         cases[eval_id] = {
             "should_trigger": should.get(eval_id, True),
             "fired": status,
@@ -308,8 +324,8 @@ def render(report: dict) -> str:
         lines.append("  on-fire cost (no case where the skill fired)")
     skew = report.get("cache_skew") or {}
     if skew:
-        extra = ", ".join(f"{k} +{v:,}" for k, v in skew.items())
-        lines += ["", f"cache warmth skew in {', '.join(skew)} (with-skill arm read more from cache: {extra}): "
+        extra = ", ".join(f"{k} {fmt_delta('input', v)}" for k, v in skew.items())
+        lines += ["", f"cache warmth skew in {', '.join(skew)} (with − without cache read: {extra}): "
                       "cache write and cost are unreliable; rerun after an hour"]
 
     lines += ["", "Sizes (~tokens, chars/4)"]

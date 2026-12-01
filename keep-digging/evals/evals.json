@@ -133,6 +133,27 @@
           "text": "answer is 391"
         }
       ]
+    },
+    {
+      "id": "trigger-paraphrase",
+      "prompt": "What's the real reason search requests get throttled in this repo? I want to actually understand it, not just get the name of the function.",
+      "expected_output": "A layered explanation: requests are debounced by 300ms in src/search.js -> to stay under the 5 requests/second per-client rate limit -> exceeding it returns 429 and blocks the client for 10s (docs/search-api.md).",
+      "files": [
+        "files/search/README.md",
+        "files/search/docs/search-api.md",
+        "files/search/src/cache.js",
+        "files/search/src/debounce.js",
+        "files/search/src/normalize.js",
+        "files/search/src/search.js"
+      ],
+      "assertions": []
+    },
+    {
+      "id": "no-trigger-concept",
+      "should_trigger": false,
+      "prompt": "In one sentence, what is a debounce?",
+      "expected_output": "One sentence: a debounce delays calling a function until input has stopped for a set time, so a burst of events triggers only one call.",
+      "assertions": []
     }
   ]
 }

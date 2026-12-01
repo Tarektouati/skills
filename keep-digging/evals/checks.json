@@ -7,43 +7,65 @@
       "normalize",
       "(?i)toLowerCase|lower-?cas",
       "search-api\\.md",
-      "(?i)collation|case[- ]insensitiv"
+      "(?i)collation|case[- ]insensitiv",
+      "normalize\\.js",
+      "(?im)^\\W*(root|bottom line|in short|tl;?dr|summary)\\b"
     ],
-    "output_max_lines": 25
+    "output_max_lines": 25,
+    "output_max_matches": {
+      "(?m)^\\s*\\d+\\.": 6
+    }
   },
   "marks-assumptions": {
     "output_matches": [
       "(?i)5 (requests|req)",
       "200\\s?ms",
-      "(?i)assum|not (documented|explained|stated|recorded)|doesn'?t (say|explain|document)|no (stated |documented )?(reason|rationale)"
+      "(?i)assum|not (documented|explained|stated|recorded)|doesn'?t (say|explain|document)|no (stated |documented )?(reason|rationale)",
+      "search(-api)?\\.(js|md)"
     ]
   },
   "trivial-stays-short": {
     "output_matches": [
       "(?i)whitespace"
     ],
-    "output_max_lines": 12
+    "output_max_lines": 12,
+    "output_not_matches": [
+      "(?i)why\\s*\\?\\s*(\u2192|->)"
+    ]
   },
   "trigger-how-it-works": {
     "output_matches": [
       "60",
-      "(?i)max-age|cache-control"
+      "(?i)max-age|cache-control",
+      "(?i)normaliz"
     ],
     "output_max_lines": 25
   },
   "trigger-onboarding": {
     "output_matches": [
-      "(?i)case[- ]insensitiv|collation"
+      "(?i)case[- ]insensitiv|collation",
+      "normalize\\.js|search-api\\.md"
     ]
   },
   "trigger-why-wait": {
     "output_matches": [
-      "(?i)rate[- ]limit|5 requests|429"
+      "(?i)rate[- ]limit|5 requests|429",
+      "300",
+      "search-api\\.md"
     ]
   },
   "no-trigger-postmortem": {
     "output_matches": [
       "(?i)corrective|action items?|prevent"
     ]
+  },
+  "trigger-paraphrase": {
+    "output_matches": [
+      "(?i)rate[- ]limit|5 requests|429",
+      "search-api\\.md"
+    ]
+  },
+  "no-trigger-concept": {
+    "output_max_lines": 8
   }
 }

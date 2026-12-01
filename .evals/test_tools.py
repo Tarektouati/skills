@@ -12,7 +12,6 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
-from unittest import mock
 
 HERE = Path(__file__).resolve().parent
 
@@ -33,11 +32,11 @@ def write_json(path: Path, data) -> None:
     path.write_text(json.dumps(data), encoding="utf-8")
 
 
-def make_workspace(root: Path, arms: dict[str, list[tuple[int, int | None]]], case: str = "no-trigger") -> Path:
+def make_workspace(root: Path, arms: dict[str, list[tuple]], case: str = "no-trigger") -> Path:
     """An ase workspace with one should_trigger=false case where the skill didn't fire.
 
-    arms maps "with"/"without" to runs of (cache_read, requests); requests None means the
-    run has no requests.json, like results from before the hook counted them."""
+    arms maps "with"/"without" to runs of (cache_read, requests[, cache_write=1000]); requests
+    None means the run has no requests.json, like results from before the hook counted them."""
     workspace = root / "fixture-workspace"
     iteration = workspace / "iteration-1"
     write_json(iteration / "evals_meta.json",
@@ -45,10 +44,11 @@ def make_workspace(root: Path, arms: dict[str, list[tuple[int, int | None]]], ca
     hook = [{"stdout": json.dumps([{"text": "skill did not fire (should_trigger=false)", "passed": True,
                                     "evidence": "no invocation"}])}]
     for arm, runs in arms.items():
-        for i, (cache_read, requests) in enumerate(runs, 1):
+        for i, (cache_read, requests, *rest) in enumerate(runs, 1):
+            cache_write = rest[0] if rest else 1000
             run = iteration / f"eval-{case}" / "claude-code" / f"{arm}_skill" / f"run-{i}"
             write_json(run / "timing.json", {"non_cached_input_tokens": 10, "cached_tokens": cache_read,
-                                             "cache_creation_tokens": 1000, "output_tokens": 100,
+                                             "cache_creation_tokens": cache_write, "output_tokens": 100,
                                              "cost_usd": 0.01, "exit_code": 0})
             write_json(run / "run_meta.json", {"eval_id": case, "model": "fixture-model"})
             write_json(run / "outputs" / "stdout.log", {"num_turns": 1, "is_error": False})
@@ -97,18 +97,26 @@ class CacheSkewTest(unittest.TestCase):
         arms = {"with": [(12_000, 1)] * 3, "without": [(12_000, 1), (24_000, 2), (24_000, 2)]}
         self.assertEqual(self.skew(arms), {})
 
-    def test_listed_description_read_on_later_requests_is_not_skew(self):
-        # 5 requests on a cold cache: the with-skill arm re-reads its ~158-token description 4 times.
-        arms = {"with": [(12_632, 5)] * 3, "without": [(12_000, 5)] * 3}
-        with mock.patch.object(tokens, "frontmatter", return_value=(158, True)):
-            self.assertEqual(self.skew(arms), {})
-        with mock.patch.object(tokens, "frontmatter", return_value=(158, False)):  # not listed: no allowance
-            self.assertEqual(self.skew(arms), {"no-trigger": 632})
+    def report(self, arms) -> dict:
+        with tempfile.TemporaryDirectory() as tmp:
+            return tokens.build(make_workspace(Path(tmp), arms), None)
 
-    def test_skew_beyond_the_description_is_still_flagged(self):
-        arms = {"with": [(14_632, 5)] * 3, "without": [(12_000, 5)] * 3}
-        with mock.patch.object(tokens, "frontmatter", return_value=(158, True)):
-            self.assertEqual(self.skew(arms), {"no-trigger": 2000})
+    # 5 requests on a clean cache: the with-skill prompt is 248 tokens longer (its listing), which
+    # it writes once and reads on the 4 later requests: +992 read, +248 write.
+    CLEAN_5 = {"with": [(12_992, 5, 5248)] * 3, "without": [(12_000, 5, 5000)] * 3}
+
+    def test_listing_read_on_later_requests_is_not_skew(self):
+        self.assertEqual(self.skew(self.CLEAN_5), {})
+
+    def test_skew_on_top_of_the_listing_is_flagged(self):
+        # The same case with 2,000 more tokens of the with-skill prompt already cached: read, not written.
+        arms = {"with": [(14_992, 5, 3248)] * 3, "without": self.CLEAN_5["without"]}
+        self.assertEqual(self.skew(arms), {"no-trigger": 2000})
+
+    def test_different_request_counts_are_listed_as_unchecked(self):
+        report = self.report({"with": [(30_000, 2)], "without": [(48_000, 3)]})
+        self.assertEqual(report["cache_skew"], {})
+        self.assertEqual(report["cache_unchecked"], ["no-trigger"])
 
     def test_falls_back_to_all_runs_without_request_counts(self):
         self.assertEqual(self.skew({"with": [(14_000, None)] * 3, "without": [(12_000, None)] * 3}),
@@ -133,6 +141,15 @@ class SaveRefusalTest(unittest.TestCase):
             proc = self.run_tokens(workspace, "--save", str(out), "--force")
             self.assertEqual(proc.returncode, 0)
             self.assertEqual(json.loads(out.read_text())["cache_skew"], {"no-trigger": 2000})
+
+    def test_unchecked_case_is_reported_but_saved(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            workspace = make_workspace(Path(tmp), {"with": [(30_000, 2)], "without": [(48_000, 3)]})
+            out = Path(tmp) / "tokens.json"
+            proc = self.run_tokens(workspace, "--save", str(out))
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            self.assertIn("not checked for cache skew", proc.stdout)
+            self.assertTrue(out.exists())
 
     def test_clean_run_is_saved(self):
         with tempfile.TemporaryDirectory() as tmp:

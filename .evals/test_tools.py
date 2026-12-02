@@ -113,6 +113,16 @@ class CacheSkewTest(unittest.TestCase):
         arms = {"with": [(14_992, 5, 3248)] * 3, "without": self.CLEAN_5["without"]}
         self.assertEqual(self.skew(arms), {"no-trigger": 2000})
 
+    def test_runs_without_a_request_count_are_left_out(self):
+        # One with-skill run had no transcript, so no count: its plain read gap (+992) isn't skew.
+        arms = {"with": self.CLEAN_5["with"] + [(12_992, None, 5248)], "without": self.CLEAN_5["without"]}
+        self.assertEqual(self.skew(arms), {})
+
+    def test_counts_in_only_one_arm_are_unchecked(self):
+        report = self.report({"with": [(12_992, 5, 5248)], "without": [(12_000, None, 5000)] * 3})
+        self.assertEqual(report["cache_skew"], {})
+        self.assertEqual(report["cache_unchecked"], ["no-trigger"])
+
     def test_different_request_counts_are_listed_as_unchecked(self):
         report = self.report({"with": [(30_000, 2)], "without": [(48_000, 3)]})
         self.assertEqual(report["cache_skew"], {})

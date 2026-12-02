@@ -29,8 +29,9 @@ changing total input, so X = read gap − input gap·(n − 1)/n. That measures 
 (it varies between runs: ~125 to ~250 for keep-digging) instead of estimating it. When |X| > SKEW
 (medians over the runs whose request count both arms share), the report warns, and --save refuses
 to write unless --force is given. Cases where the arms made different numbers of requests can't
-be compared and are listed as not checked. Results from before request counts were recorded fall
-back to the plain cache-read gap.
+be compared and are listed as not checked. Runs without a request count (no transcript found) are
+left out; only when no run in the case has one (results from before counts were recorded) does the
+guard fall back to the plain cache-read gap.
 
 --baseline compares this run with a saved report (made eval-tokens pipes in the committed
 <skill>/evals/tokens.json). Changes smaller than NOISE are marked `~`: with 3 runs per case,
@@ -145,9 +146,12 @@ def cache_skew_of(with_runs: list[dict], without_runs: list[dict]) -> float | No
     if not with_runs or not without_runs:
         return None
     gap = lambda m, w, wo: median(r[m] for r in w) - median(r[m] for r in wo)
-    if any(r["requests"] is None for r in with_runs + without_runs):
+    if all(r["requests"] is None for r in with_runs + without_runs):
         # Older results without request counts: the plain cache-read gap.
         return gap("cache_read", with_runs, without_runs)
+    # A run without a count (no transcript found) would bring the listing's reads back into the gap.
+    with_runs = [r for r in with_runs if r["requests"] is not None]
+    without_runs = [r for r in without_runs if r["requests"] is not None]
     shared = {r["requests"] for r in with_runs} & {r["requests"] for r in without_runs}
     if not shared:
         return None
@@ -342,7 +346,7 @@ def render(report: dict) -> str:
                       f"{extra}): cache write and cost are unreliable; rerun after an hour"]
     unchecked = report.get("cache_unchecked") or []
     if unchecked:
-        lines += ["", f"not checked for cache skew (the two arms made different numbers of requests): "
+        lines += ["", f"not checked for cache skew (no request count both arms share): "
                       f"{', '.join(unchecked)}; more runs (--runs 3) make a match likelier"]
 
     lines += ["", "Sizes (~tokens, chars/4)"]

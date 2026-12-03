@@ -70,7 +70,7 @@ Move every other comment into the body or summary note before the first post, an
 ### Context
 
 ```bash
-gh pr view <n> -R <owner>/<repo> --json number,url,headRefOid,author,baseRefName
+gh pr view <n> -R <owner>/<repo> --json number,url,state,isDraft,headRefOid,author,baseRefName
 gh api user -q .login                     # who is reviewing
 ```
 
@@ -144,7 +144,7 @@ gh api "repos/<owner>/<repo>/pulls/<n>/reviews" -X POST --input review.json
 ### Context
 
 ```bash
-glab mr view <iid> -R <project-url> -F json        # author, diff_refs, web_url
+glab mr view <iid> -R <project-url> -F json        # author, state, draft, diff_refs, web_url
 glab api user | jq -r .username                    # who is reviewing
 glab api "projects/<project>/merge_requests/<iid>/approvals" \
   | jq -r '.approved_by[].user.username'           # has the user already approved?

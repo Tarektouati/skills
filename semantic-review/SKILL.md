@@ -69,7 +69,6 @@ Rules:
 
 ```
 Reviewing PR #123 (owner/repo, open)
-Changes expected (2 Important)
 
 1. src/api/users.ts:42
    **Important:** `limit=0` returns every row, because `0` is falsy and falls through to the unbounded query.
@@ -80,11 +79,13 @@ Changes expected (2 Important)
    **Suggestion:** `paginate()` in `src/lib/db.ts` already does this offset math.
 4. src/api/users.ts:12
    **Question:** Is the 100-row maximum a product requirement, or a guess? Nothing in the repo or the linked issue says.
+
+Changes expected (2 Important)
 ```
 
-- The target line comes first, then the verdict line, first match wins: any Crucial → `Blocks merge (N Crucial)`; any Important → `Changes expected (N Important)`; otherwise `OK to merge`. N counts every comment with that label, so settle the list before writing this line. Open Questions don't change it.
-- Then the comments, numbered and grouped by severity: Crucial, Important, Question, Suggestion, Hint, Remark.
+- The target line comes first, then the comments, numbered and grouped by severity: Crucial, Important, Question, Suggestion, Hint, Remark.
 - Each comment is `path:line`, then `**Label:** <one direct sentence>`, then an optional short reason or fix. `line` is a line of the new version. For a removed line, write `path:-line` (for example `src/api/users.ts:-40`), where `line` is the line number in the base version.
+- After the last comment, the verdict line, first match wins: any Crucial → `Blocks merge (N Crucial)`; any Important → `Changes expected (N Important)`; otherwise `OK to merge`. N is the number of comments with that label above it. Open Questions don't change it.
 - If there are no findings, print the target line and `OK to merge`. For a PR or MR target, go on to step 5 and offer to approve, with no comments to post.
 
 For local and pasted-diff targets, stop here.

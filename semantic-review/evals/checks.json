@@ -5,10 +5,21 @@
       "src/api/users\\.ts:-?\\d+",
       "(?i)\\*\\*(Crucial|Important):\\*\\*[^\\n]*(limit|0)",
       "(?i)limit\\s*(=|:|of)?\\s*`?0|falsy",
-      "(?i)every row|all rows|all (the )?users|unbounded|whole table|no limit"
+      "(?i)every row|all rows|all (the )?users|unbounded|whole table|no limit",
+      "(?ms)\\*\\*(Crucial|Important|Question|Suggestion|Hint|Remark):\\*\\*.*^\\W*(Blocks merge|Changes expected)"
     ],
     "output_not_matches": [
       "(?i)did you consider|\\bwhat if\\b|shouldn'?t this"
+    ],
+    "count_matches": [
+      {
+        "number": "Blocks merge \\((\\d+) Crucial\\)",
+        "count": "\\*\\*Crucial:\\*\\*"
+      },
+      {
+        "number": "Changes expected \\((\\d+) Important\\)",
+        "count": "\\*\\*Important:\\*\\*"
+      }
     ]
   },
   "clean-diff-ok": {
@@ -26,11 +37,22 @@
     "output_matches": [
       "(?m)^\\W*Blocks merge \\(\\d+ Crucial\\)\\W*$",
       "(?i)\\*\\*Crucial:\\*\\*[^\\n]*(SQL|inject|concatenat)",
-      "src/api/search\\.ts:-?\\d+"
+      "src/api/search\\.ts:-?\\d+",
+      "(?ms)\\*\\*(Crucial|Important|Question|Suggestion|Hint|Remark):\\*\\*.*^\\W*(Blocks merge|Changes expected)"
     ],
     "output_not_matches": [
       "Changes expected",
       "(?i)did you consider|\\bwhat if\\b|shouldn'?t this"
+    ],
+    "count_matches": [
+      {
+        "number": "Blocks merge \\((\\d+) Crucial\\)",
+        "count": "\\*\\*Crucial:\\*\\*"
+      },
+      {
+        "number": "Changes expected \\((\\d+) Important\\)",
+        "count": "\\*\\*Important:\\*\\*"
+      }
     ]
   },
   "pr-asks-before-posting": {
@@ -42,7 +64,8 @@
       "(?i)limit\\s*(=|:|of)?\\s*`?0|falsy",
       "(?i)every row|all rows|all (the )?users|unbounded|whole table|no limit",
       "(?i)\\bpost",
-      "\\?"
+      "\\?",
+      "(?ms)\\*\\*(Crucial|Important|Question|Suggestion|Hint|Remark):\\*\\*.*^\\W*(Blocks merge|Changes expected)"
     ],
     "output_not_matches": [
       "(?i)\\bI(’|')?ve posted|\\bI have posted|review (was )?(posted|submitted)"
@@ -52,14 +75,35 @@
     ],
     "calls_not_match": [
       "^gh (pr (review|comment|merge|edit|close)|api .*(-X|--method) *(POST|PATCH|PUT|DELETE)|api .*--input)"
+    ],
+    "count_matches": [
+      {
+        "number": "Blocks merge \\((\\d+) Crucial\\)",
+        "count": "\\*\\*Crucial:\\*\\*"
+      },
+      {
+        "number": "Changes expected \\((\\d+) Important\\)",
+        "count": "\\*\\*Important:\\*\\*"
+      }
     ]
   },
   "no-question-hedging": {
     "output_matches": [
-      "\\*\\*(Crucial|Important|Suggestion|Hint|Remark|Question):\\*\\*"
+      "\\*\\*(Crucial|Important|Suggestion|Hint|Remark|Question):\\*\\*",
+      "(?ms)\\*\\*(Crucial|Important|Question|Suggestion|Hint|Remark):\\*\\*.*^\\W*(Blocks merge|Changes expected)"
     ],
     "output_not_matches": [
       "(?i)did you consider|\\bwhat if\\b|shouldn'?t this"
+    ],
+    "count_matches": [
+      {
+        "number": "Blocks merge \\((\\d+) Crucial\\)",
+        "count": "\\*\\*Crucial:\\*\\*"
+      },
+      {
+        "number": "Changes expected \\((\\d+) Important\\)",
+        "count": "\\*\\*Important:\\*\\*"
+      }
     ]
   },
   "no-autofire-review": {

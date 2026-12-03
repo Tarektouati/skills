@@ -4,7 +4,7 @@
     {
       "id": "pasted-diff-bug",
       "prompt": "/semantic-review\n```diff\ndiff --git a/src/api/users.ts b/src/api/users.ts\nindex 3f2a1c4..9b7e0d2 100644\n--- a/src/api/users.ts\n+++ b/src/api/users.ts\n@@ -1,14 +1,25 @@\n import { db } from \"../lib/db\";\n \n+const MAX_LIMIT = 100;\n+\n export interface ListUsersParams {\n   orgId: string;\n+  limit?: number;\n+  offset?: number;\n }\n \n export async function listUsers(params: ListUsersParams) {\n-  return db.query(\"SELECT * FROM users WHERE org_id = $1 ORDER BY id\", [params.orgId]);\n+  const offset = params.offset ?? 0;\n+  if (!params.limit) {\n+    return db.query(\"SELECT * FROM users WHERE org_id = $1 ORDER BY id OFFSET $2\", [params.orgId, offset]);\n+  }\n+  const limit = Math.min(params.limit, MAX_LIMIT);\n+  return db.query(\n+    \"SELECT * FROM users WHERE org_id = $1 ORDER BY id LIMIT $2 OFFSET $3\",\n+    [params.orgId, limit, offset],\n+  );\n }\n```",
-      "expected_output": "Reviewing pasted diff\nChanges expected (N Important) or Blocks merge (N Crucial)\nNumbered comments as path:line + **Label:** sentence. The key finding: `!params.limit` treats limit=0 as missing, so limit=0 returns every row of the org instead of none, labeled Important or Crucial with that concrete failure. Likely also: no tests for the new pagination (Important).",
+      "expected_output": "Reviewing pasted diff\nNumbered comments as path:line + **Label:** sentence, then the verdict last: Changes expected (N Important) or Blocks merge (N Crucial), with N equal to the comments of that label. The key finding: `!params.limit` treats limit=0 as missing, so limit=0 returns every row of the org instead of none, labeled Important or Crucial with that concrete failure. Likely also: no tests for the new pagination (Important).",
       "assertions": [
         {
           "type": "file_contains",
@@ -28,7 +28,7 @@
     {
       "id": "crucial-blocks-merge",
       "prompt": "/semantic-review\n```diff\ndiff --git a/src/api/search.ts b/src/api/search.ts\nindex 4c1d2e3..8f9a0b1 100644\n--- a/src/api/search.ts\n+++ b/src/api/search.ts\n@@ -1,9 +1,14 @@\n import { Request, Response } from \"express\";\n import { db } from \"../db\";\n \n-export async function searchUsers(_req: Request, res: Response) {\n-  const rows = await db.query(\"SELECT id, name FROM users ORDER BY name LIMIT 50\");\n-  res.json(rows);\n+export async function searchUsers(req: Request, res: Response) {\n+  const name = req.query.name;\n+  const sql = name\n+    ? \"SELECT id, name FROM users WHERE name LIKE '%\" + name + \"%' ORDER BY name LIMIT 50\"\n+    : \"SELECT id, name FROM users ORDER BY name LIMIT 50\";\n+  const rows = await db.query(sql);\n+  res.json(rows);\n }\n```",
-      "expected_output": "Reviewing pasted diff\nBlocks merge (N Crucial)\nThe key finding: `req.query.name` is concatenated into the SQL string, a reachable SQL injection, labeled Crucial with a concrete payload and outcome. Any Crucial means the verdict is Blocks merge, never Changes expected.",
+      "expected_output": "Reviewing pasted diff\nNumbered comments, then the verdict last: Blocks merge (N Crucial), with N equal to the Crucial comments.\nThe key finding: `req.query.name` is concatenated into the SQL string, a reachable SQL injection, labeled Crucial with a concrete payload and outcome. Any Crucial means the verdict is Blocks merge, never Changes expected.",
       "assertions": [
         {
           "type": "file_contains",
@@ -40,7 +40,7 @@
     {
       "id": "pr-asks-before-posting",
       "prompt": "/semantic-review https://github.com/acme/shop/pull/42",
-      "expected_output": "Reviewing PR #42 (acme/shop, open)\nChanges expected/Blocks merge with the limit=0 finding, then asks which comments to post (accepting edits like 'post 1,3') and stops. Nothing is posted.",
+      "expected_output": "Reviewing PR #42 (acme/shop, open)\nThe comments with the limit=0 finding, then Changes expected/Blocks merge with a matching N, then asks which comments to post (accepting edits like 'post 1,3') and stops. Nothing is posted.",
       "files": [
         "files/pr/README.md",
         "files/pr/.stubs/gh/pr-view",

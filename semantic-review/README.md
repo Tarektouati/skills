@@ -2,8 +2,8 @@
 
 A code review skill. The agent labels every comment with one of the six labels from Kevin's [Semantic Code Reviews](https://www.m31coding.com/blog/semantic-reviews.html) (m31coding.com): **Remark, Question, Hint, Suggestion, Important, Crucial**. Each label tells the author what response is expected, from "no reply needed" up to "must not be merged". The article defines only the labels. This skill adds a labeling rubric, a review workflow, and posting to GitHub PRs and GitLab MRs.
 
-- `SKILL.md`: the workflow. Resolve the target, review, label, print, and post if you confirm. Its label table and rules are what the agent labels with, so tune the rubric there (and keep `labels.md` in step).
-- `references/labels.md`: the six labels quoted from the article, plus the full rubric. The agent opens it only when a label choice is unclear.
+- `SKILL.md`: the workflow. Resolve the target, review, label, print, and post if you confirm. Its label table and rules are what the agent labels with, so tune the rubric there.
+- `references/labels.md`: the six labels quoted from the article. The agent opens it only when a label choice is unclear.
 - `references/posting.md`: the `gh` and `glab` commands for inline comments, review events, approving or revoking, and duplicate detection. Read only for a PR or MR target.
 
 ## Install

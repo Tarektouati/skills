@@ -15,7 +15,7 @@ Take the first one that applies:
 1. **An explicit argument**: a PR or MR number or URL, a branch, a path, or a pasted diff.
    - A **branch** means that branch's own commits. Ask which branch to review it against (see "Ask for the base" below), then `base=$(git merge-base <base> <branch>)` and `git diff "$base" <branch>`. Include uncommitted and untracked changes only when `<branch>` is the checked-out branch.
    - A **path** means that path's diff against the merge-base with the default branch (`git diff <merge-base> -- <path>`), plus its untracked files, not the whole file.
-2. **The branch's PR or MR**: `gh pr view --json number,url,state` or `glab mr view -F json` (read `state`). Merged and closed PRs and MRs are still reviewed. The target line shows their state.
+2. **The branch's PR or MR**: `gh pr view --json number,url,state,isDraft` or `glab mr view -F json` (read `state` and `draft`). Merged and closed PRs and MRs are still reviewed. The target line shows their state, and an open draft shows as `draft`.
 3. **The local branch**: ask which branch to diff against (see "Ask for the base" below). Then:
    - `base=$(git merge-base HEAD <base>)`
    - `git diff "$base"` covers both the committed and the uncommitted changes to tracked files.

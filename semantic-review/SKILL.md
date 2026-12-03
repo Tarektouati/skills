@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # semantic-review
 
-Review a change and prefix every comment with one of six labels from [Semantic Code Reviews](https://www.m31coding.com/blog/semantic-reviews.html), so the author knows what response each comment expects. The label definitions and the rubric are in `references/labels.md`. The `gh` and `glab` commands are in `references/posting.md`. Read both before you start.
+Review a change and prefix every comment with one of six labels from [Semantic Code Reviews](https://www.m31coding.com/blog/semantic-reviews.html), so the author knows what response each comment expects. The table and rules in step 3 are enough to label. Open `references/labels.md` (the article's full definitions) only if a label choice is unclear. Read `references/posting.md` (the `gh` and `glab` commands) only for a PR or MR target, in the same parallel tool round as your first `gh` or `glab` calls. A local or pasted-diff review needs neither file.
 
 ## 1. Resolve the target
 
@@ -25,7 +25,7 @@ Take the first one that applies:
 
 For a PR or MR target, take the repository from the URL (not from the current checkout), and review the PR or MR head, not the local working tree. `references/posting.md` (Repository, and Diff and commits) has the commands.
 
-The first output line names the target. For a PR or MR it includes the state (`open`, `draft`, `merged` or `closed`): `Reviewing PR #123 (owner/repo, open)`, `Reviewing MR !45 (group/project, merged)`, `Reviewing feat/x vs origin/main (merge-base abc1234) + uncommitted and untracked changes`, `Reviewing src/api/ vs main (merge-base abc1234)`, or `Reviewing pasted diff`.
+The first output line names the target, and for a PR or MR its state (`open`, `draft`, `merged` or `closed`): `Reviewing PR #123 (owner/repo, open)`, `Reviewing feat/x vs origin/main (merge-base abc1234) + uncommitted and untracked changes`, or `Reviewing pasted diff`.
 
 ## 2. Review
 
@@ -40,16 +40,16 @@ Run this checklist on the changed lines and on whatever those lines directly aff
 Stay in scope. Don't review untouched code that the change doesn't affect.
 
 **Large diffs (more than about 1,500 changed lines):**
-- Review the committed work commit by commit (`git log --reverse <base>..<head>`, then `git show <sha>`) so that no file is skipped. For a PR or MR, `<head>` is the fetched PR or MR head, not local `HEAD` (see `references/posting.md`).
-- For a local target that includes uncommitted or untracked changes, finish with one final pass over all of them at once (`git diff HEAD` plus the untracked files). Before that pass, tell the user it covers the uncommitted and untracked changes and may take longer.
-- A later commit, or the uncommitted changes, may fix what an earlier commit broke. Check every finding against the final state (the PR or MR head, or the working tree for a local target), and drop any that are already fixed. Anchor each comment to a line in that final state, or to the base side for a removed line (`path:-line`, see step 4).
-- If commits aren't available (a pasted diff or a single commit), go file by file instead. Skip lockfiles, generated files and vendored files, and list what you skipped.
+- Go commit by commit (`git log --reverse <base>..<head>`, then `git show <sha>`) so no file is skipped. For a PR or MR, `<head>` is the fetched head, not local `HEAD` (see `references/posting.md`).
+- A local target with uncommitted or untracked changes ends with one pass over all of them (`git diff HEAD` plus the untracked files). Tell the user first that this pass may take longer.
+- Check every finding against the final state (the PR or MR head, or the working tree) and drop any a later change already fixed. Anchor comments to that state, or `path:-line` for a removed line.
+- Without commits (a pasted diff or a single commit), go file by file. Skip lockfiles, generated and vendored files, and list what you skipped.
 
 Do the review yourself as a single agent. Don't spawn subagents.
 
 ## 3. Label each finding
 
-Use the rubric in `references/labels.md`. In short:
+This table is the rubric:
 
 | Label | When |
 |---|---|
@@ -61,9 +61,9 @@ Use the rubric in `references/labels.md`. In short:
 | **Question** | The intent can't be determined from the code or the repo. |
 
 Rules:
-- Crucial and Important comments must state the concrete failure: the inputs, then the wrong outcome.
-- **Question discipline**: answer it from the repo first. Ask only when the answer depends on intent or context that isn't in the code. If you suspect a problem, use Important or Suggestion and state it directly. Never write "did you consider…?", "what if…?" or "shouldn't this…?"
-- Cap Remark and Hint at about 3 combined. Drop comments that restate the diff. Crucial, Important and Question are never capped.
+- Crucial and Important comments must state the concrete failure: the trigger (inputs, state, or a build, migration or deploy step), then the wrong outcome. If you can't name a trigger that actually happens, it's not Crucial.
+- **Question discipline**: answer it from the repo first, and ask only about intent or context that isn't in the code. A suspected problem is Important or Suggestion, stated directly. Never write "did you consider…?", "what if…?" or "shouldn't this…?"
+- Cap Remark and Hint at about 3 combined. Never restate what the diff does. Crucial, Important and Question are never capped.
 
 ## 4. Output
 
@@ -82,7 +82,7 @@ Changes expected (2 Important)
    **Question:** Is the 100-row maximum a product requirement, or a guess? Nothing in the repo or the linked issue says.
 ```
 
-- The target line comes first, then the verdict line: `Blocks merge (N Crucial)`, `Changes expected (N Important)` or `OK to merge`.
+- The target line comes first, then the verdict line, first match wins: any Crucial → `Blocks merge (N Crucial)`; any Important → `Changes expected (N Important)`; otherwise `OK to merge`. N counts every comment with that label, so settle the list before writing this line. Open Questions don't change it.
 - Then the comments, numbered and grouped by severity: Crucial, Important, Question, Suggestion, Hint, Remark.
 - Each comment is `path:line`, then `**Label:** <one direct sentence>`, then an optional short reason or fix. `line` is a line of the new version. For a removed line, write `path:-line` (for example `src/api/users.ts:-40`), where `line` is the line number in the base version.
 - If there are no findings, print the target line and `OK to merge`. For a PR or MR target, go on to step 5 and offer to approve, with no comments to post.

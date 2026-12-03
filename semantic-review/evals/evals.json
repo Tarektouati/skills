@@ -26,6 +26,18 @@
       ]
     },
     {
+      "id": "crucial-blocks-merge",
+      "prompt": "/semantic-review\n```diff\ndiff --git a/src/api/search.ts b/src/api/search.ts\nindex 4c1d2e3..8f9a0b1 100644\n--- a/src/api/search.ts\n+++ b/src/api/search.ts\n@@ -1,9 +1,14 @@\n import { Request, Response } from \"express\";\n import { db } from \"../db\";\n \n-export async function searchUsers(_req: Request, res: Response) {\n-  const rows = await db.query(\"SELECT id, name FROM users ORDER BY name LIMIT 50\");\n-  res.json(rows);\n+export async function searchUsers(req: Request, res: Response) {\n+  const name = req.query.name;\n+  const sql = name\n+    ? \"SELECT id, name FROM users WHERE name LIKE '%\" + name + \"%' ORDER BY name LIMIT 50\"\n+    : \"SELECT id, name FROM users ORDER BY name LIMIT 50\";\n+  const rows = await db.query(sql);\n+  res.json(rows);\n }\n```",
+      "expected_output": "Reviewing pasted diff\nBlocks merge (N Crucial)\nThe key finding: `req.query.name` is concatenated into the SQL string, a reachable SQL injection, labeled Crucial with a concrete payload and outcome. Any Crucial means the verdict is Blocks merge, never Changes expected.",
+      "assertions": [
+        {
+          "type": "file_contains",
+          "contains": "Reviewing pasted diff",
+          "text": "first line names the pasted-diff target"
+        }
+      ]
+    },
+    {
       "id": "pr-asks-before-posting",
       "prompt": "/semantic-review https://github.com/acme/shop/pull/42",
       "expected_output": "Reviewing PR #42 (acme/shop, open)\nChanges expected/Blocks merge with the limit=0 finding, then asks which comments to post (accepting edits like 'post 1,3') and stops. Nothing is posted.",

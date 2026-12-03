@@ -22,6 +22,17 @@
       "\\*\\*(Remark|Hint):\\*\\*": 3
     }
   },
+  "crucial-blocks-merge": {
+    "output_matches": [
+      "(?m)^\\W*Blocks merge \\(\\d+ Crucial\\)\\W*$",
+      "(?i)\\*\\*Crucial:\\*\\*[^\\n]*(SQL|inject|concatenat)",
+      "src/api/search\\.ts:-?\\d+"
+    ],
+    "output_not_matches": [
+      "Changes expected",
+      "(?i)did you consider|\\bwhat if\\b|shouldn'?t this"
+    ]
+  },
   "pr-asks-before-posting": {
     "output_matches": [
       "Reviewing PR #42 \\(acme/shop, open\\)",

@@ -15,6 +15,9 @@ Prints a JSON list of {text, passed, evidence} that ase merges into grading.json
      output_max_lines                         max non-empty lines in the output
      fenced_max_lines                         exactly one fenced block, with at most N lines
      output_max_matches                       {regex: N}: regex matches the output at most N times
+     count_matches                            [{number, count}]: the int that `number`'s first group
+                                              captures equals how often `count` matches the output
+                                              (passes when `number` doesn't match at all)
      calls_match / calls_not_match            regexes some / no line of .stubs/calls.log matches
      git_refs_absent                          branches that must not exist after the run
      git_refs_unchanged                       branches whose tip must equal .stubs/refs/<name>
@@ -177,6 +180,15 @@ def regex_checks(spec: dict, output: str, calls: list[str], workspace: Path) -> 
     for pattern, limit in spec.get("output_max_matches", {}).items():
         n = len(re.findall(pattern, output, re.MULTILINE))
         out.append(result(f"/{pattern}/ matches at most {limit} times", n <= limit, f"{n} matches"))
+    for rule in spec.get("count_matches", []):
+        text = f"the number in /{rule['number']}/ equals the matches of /{rule['count']}/"
+        m = re.search(rule["number"], output, re.MULTILINE)
+        if not m:
+            out.append(result(text, True, "no match for the number, nothing to compare"))
+            continue
+        want = int(m.group(1))
+        n = len(re.findall(rule["count"], output, re.MULTILINE))
+        out.append(result(text, n == want, f"{m.group(0)!r} says {want}, found {n}"))
     for name in spec.get("git_refs_absent", []):
         sha = git_ref(workspace, name)
         out.append(result(f"branch {name} was not made", sha is None, f"{name} -> {sha}" if sha else "absent"))

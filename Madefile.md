@@ -29,7 +29,8 @@ Set one of:
 - **Setup**: a case can ship `.stubs/setup.sh`, run once in its workspace before the agent
   starts (flock uses it to make real branches and worktrees behind the canned answers).
 - **Checks**: `<skill>/evals/checks.json` holds each case's checks (output regexes, line
-  limits, stub calls, git refs; see `.evals/hooks/post_grade.py`), and the hook also checks
+  limits, counts that must match a number in the output, stub calls, git refs; see
+  `.evals/hooks/post_grade.py`), and the hook also checks
   from the Claude Code transcript whether the skill fired.
 - **Results** land in `.evals/workspace/` (ignored by git).
 

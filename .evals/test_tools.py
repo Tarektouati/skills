@@ -76,6 +76,27 @@ class CountRequestsTest(unittest.TestCase):
             self.assertEqual(post_grade.count_requests([one, two]), 3)
 
 
+class CountMatchesTest(unittest.TestCase):
+    SPEC = {"count_matches": [
+        {"number": r"Blocks merge \((\d+) Crucial\)", "count": r"\*\*Crucial:\*\*"},
+        {"number": r"Changes expected \((\d+) Important\)", "count": r"\*\*Important:\*\*"},
+    ]}
+
+    def check(self, output: str) -> list[bool]:
+        return [r["passed"] for r in post_grade.regex_checks(self.SPEC, output, [], Path("."))]
+
+    def test_number_equals_listed_comments(self):
+        output = "1. a:1\n   **Important:** x\n2. a:2\n   **Important:** y\n\nChanges expected (2 Important)"
+        self.assertEqual(self.check(output), [True, True])
+
+    def test_wrong_number_fails(self):
+        output = "1. a:1\n   **Important:** x\n2. a:2\n   **Important:** y\n3. a:3\n   **Important:** z\n\nChanges expected (2 Important)"
+        self.assertEqual(self.check(output), [True, False])
+
+    def test_absent_verdict_passes(self):
+        self.assertEqual(self.check("Reviewing pasted diff\nOK to merge"), [True, True])
+
+
 class CacheSkewTest(unittest.TestCase):
     def skew(self, arms) -> dict:
         with tempfile.TemporaryDirectory() as tmp:

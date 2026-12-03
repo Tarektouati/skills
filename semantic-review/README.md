@@ -47,7 +47,6 @@ drop 5
 
 ```
 Reviewing PR #123 (owner/repo, open)
-Changes expected (2 Important)
 
 1. src/api/users.ts:42
    **Important:** `limit=0` returns every row, because `0` is falsy and falls through to the unbounded query.
@@ -58,4 +57,6 @@ Changes expected (2 Important)
    **Suggestion:** `paginate()` in `src/lib/db.ts` already does this offset math.
 4. src/api/users.ts:12
    **Question:** Is the 100-row maximum a product requirement, or a guess? Nothing in the repo or the linked issue says.
+
+Changes expected (2 Important)
 ```

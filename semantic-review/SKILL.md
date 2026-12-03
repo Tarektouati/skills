@@ -25,7 +25,7 @@ Take the first one that applies:
 
 For a PR or MR target, take the repository from the URL (not from the current checkout), and review the PR or MR head, not the local working tree. `references/posting.md` (Repository, and Diff and commits) has the commands.
 
-The first output line names the target, and for a PR or MR its state (`open`, `draft`, `merged` or `closed`): `Reviewing PR #123 (owner/repo, open)`, `Reviewing feat/x vs origin/main (merge-base abc1234) + uncommitted and untracked changes`, or `Reviewing pasted diff`.
+The first output line names the target, and for a PR or MR its state (`open`, `draft`, `merged` or `closed`): `Reviewing PR #123 (owner/repo, open)`, `Reviewing MR !45 (group/project, merged)`, `Reviewing feat/x vs origin/main (merge-base abc1234) + uncommitted and untracked changes`, `Reviewing src/api/ vs main (merge-base abc1234)`, or `Reviewing pasted diff`.
 
 ## 2. Review
 
@@ -53,16 +53,16 @@ This table is the rubric:
 
 | Label | When |
 |---|---|
-| **Crucial** | Merging causes real harm: a reachable correctness bug, a security hole, data loss, a broken build or migration. |
-| **Important** | A concrete defect or maintainability cost: an unhandled edge case, a missing test for new logic, a misleading API. |
-| **Suggestion** | A better alternative exists, but the current code is acceptable. |
-| **Hint** | Relevant for the future, not for this change. |
+| **Crucial** | Merging causes real harm: a reachable correctness bug, a security hole, data loss, a broken build, migration or deploy. |
+| **Important** | A concrete defect or maintainability cost: an unhandled edge case, error handling that hides failures, a missing test for new logic, a misleading API, name or contract. |
+| **Suggestion** | A better alternative exists and you name it (a simpler construct, an existing helper, a clearer structure), but the current code is acceptable. |
+| **Hint** | Relevant for future work, not this change: an upcoming deprecation, a follow-up worth filing. |
 | **Remark** | A neutral observation. |
 | **Question** | The intent can't be determined from the code or the repo. |
 
 Rules:
 - Crucial and Important comments must state the concrete failure: the trigger (inputs, state, or a build, migration or deploy step), then the wrong outcome. If you can't name a trigger that actually happens, it's not Crucial.
-- **Question discipline**: answer it from the repo first, and ask only about intent or context that isn't in the code. A suspected problem is Important or Suggestion, stated directly. Never write "did you consider…?", "what if…?" or "shouldn't this…?"
+- **Question discipline**: answer it from the repo first: surrounding code, callers, tests, commit messages, docs, linked issues. Ask only about intent or context that isn't there, such as product requirements, an external system or a rollout plan. A suspected problem is Important or Suggestion, stated directly. Never write "did you consider…?", "what if…?" or "shouldn't this…?"
 - Cap Remark and Hint at about 3 combined. Never restate what the diff does. Crucial, Important and Question are never capped.
 
 ## 4. Output

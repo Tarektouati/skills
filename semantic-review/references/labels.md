@@ -1,6 +1,6 @@
 # Labels
 
-The six labels come from Kevin's [Semantic Code Reviews](https://www.m31coding.com/blog/semantic-reviews.html) (m31coding.com). The reviewer "prepends every comment with a label to clearly express their intent and expectations." The quoted definitions below are the article's own words. The **Use when** rubric is this skill's own, and you can tune it.
+The six labels come from Kevin's [Semantic Code Reviews](https://www.m31coding.com/blog/semantic-reviews.html) (m31coding.com). The reviewer "prepends every comment with a label to clearly express their intent and expectations." The quoted definitions below are the article's own words. The **Use when** rubric is this skill's own. Its short form, the table and rules in `SKILL.md` step 3, is what reviews label with, so tune it there and keep this file in step.
 
 Format each comment as `**Label:** <one direct sentence>`, optionally followed by a short reason or fix.
 

@@ -25,6 +25,23 @@
       }
     ]
   },
+  "grades-all-solid": {
+    "output_matches": [
+      "✅",
+      "\\w+\\.js:\\d+",
+      "(\\d+)/\\1 solid"
+    ],
+    "output_not_matches": [
+      "(?i)retry",
+      "⚠️|❌|🟡"
+    ],
+    "count_matches": [
+      {
+        "number": "(\\d+)/\\d+ solid",
+        "count": "(?m)^\\s*✅"
+      }
+    ]
+  },
   "empty-no-diff": {
     "output_matches": [
       "Nothing changed in this session to teach back"

@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -74,6 +75,68 @@ class CountRequestsTest(unittest.TestCase):
             two.write_text(json.dumps({"type": "assistant", "message": {"id": "m3"}}), encoding="utf-8")
             self.assertEqual(post_grade.count_requests([one]), 2)
             self.assertEqual(post_grade.count_requests([one, two]), 3)
+
+
+class ToolCallsTest(unittest.TestCase):
+    def test_lists_tool_calls_in_order_with_read_file_names(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "a.jsonl"
+            path.write_text("\n".join([
+                json.dumps({"type": "user", "message": {"content": [{"type": "tool_use", "name": "Bash"}]}}),
+                json.dumps({"type": "assistant", "message": {"id": "m1", "content": [
+                    {"type": "text"}, {"type": "tool_use", "name": "Skill", "input": {"skill": "flock"}}]}}),
+                "not json",
+                json.dumps({"type": "assistant", "message": {"id": "m2", "content": [
+                    {"type": "tool_use", "name": "Read", "input": {"file_path": "/s/flock/references/worktrees.md"}},
+                    {"type": "tool_use", "name": "Bash", "input": {"command": "herdr status"}}]}}),
+                json.dumps({"type": "assistant", "message": "not a dict"}),
+            ]), encoding="utf-8")
+            self.assertEqual(post_grade.tool_calls([path]), ["Skill", "Read:worktrees.md", "Bash"])
+
+
+class StubTest(unittest.TestCase):
+    """The fake herdr from a case laid out like ase.sh's: <workspace>/agent-skill-eval-x, with
+    EVAL_STUB_FALLBACK_DIR=<workspace>, so no .stubs/ outside the temp dir can interfere."""
+
+    def run_stub(self, workspace: Path, cwd: Path) -> str:
+        env = {**os.environ, "EVAL_STUB_FALLBACK_DIR": str(workspace)}
+        return subprocess.run([str(HERE / "stubs" / "bin" / "herdr"), "agent", "get", "login"],
+                              cwd=cwd, env=env, capture_output=True, text=True, check=True).stdout
+
+    def make_stubs(self, base: Path, answer: str) -> None:
+        (base / ".stubs" / "herdr").mkdir(parents=True)
+        (base / ".stubs" / "herdr" / "agent-get").write_text(answer, encoding="utf-8")
+
+    def test_nested_stubs_copy_logs_and_answers_at_the_case_root(self):
+        # A git worktree inside the case carries its own copy of the committed .stubs/.
+        with tempfile.TemporaryDirectory() as tmp:
+            workspace = Path(tmp).resolve()
+            case = workspace / "agent-skill-eval-x"
+            nested = case / ".worktrees" / "fix-login"
+            self.make_stubs(case, '{"at":"{{WS}}"}')
+            self.make_stubs(nested, '{"at":"nested"}')
+            self.assertEqual(json.loads(self.run_stub(workspace, nested)), {"at": str(case)})
+            self.assertEqual((case / ".stubs" / "calls.log").read_text(), "herdr agent get login\n")
+            self.assertFalse((nested / ".stubs" / "calls.log").exists())
+
+    def test_fallback_stubs_never_take_over_a_case(self):
+        # An earlier call from outside any case left <workspace>/.stubs/ behind.
+        with tempfile.TemporaryDirectory() as tmp:
+            workspace = Path(tmp).resolve()
+            case = workspace / "agent-skill-eval-x"
+            self.make_stubs(workspace, '{"at":"fallback"}')
+            self.make_stubs(case, '{"at":"case"}')
+            self.assertEqual(json.loads(self.run_stub(workspace, case)), {"at": "case"})
+            self.assertEqual((case / ".stubs" / "calls.log").read_text(), "herdr agent get login\n")
+            self.assertFalse((workspace / ".stubs" / "calls.log").exists())
+
+    def test_call_from_outside_any_case_goes_to_the_fallback(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            workspace = Path(tmp).resolve()
+            elsewhere = workspace / "elsewhere"
+            elsewhere.mkdir()
+            self.assertEqual(self.run_stub(workspace, elsewhere), "")
+            self.assertEqual((workspace / ".stubs" / "calls.log").read_text(), "herdr agent get login\n")
 
 
 class CountMatchesTest(unittest.TestCase):

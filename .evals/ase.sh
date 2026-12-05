@@ -66,7 +66,7 @@ export GIT_CONFIG_GLOBAL="$workspace/gitconfig"
 export GIT_CONFIG_NOSYSTEM=1
 printf '[init]\n\tdefaultBranch = main\n[commit]\n\tgpgsign = false\n' >"$GIT_CONFIG_GLOBAL"
 # - no case workspaces (or worktrees agents made next to them) left from earlier runs;
-rm -rf "$workspace"/agent-skill-eval-*
+rm -rf "$workspace"/agent-skill-eval-* "$workspace/.stubs"
 export PATH="$evals/stubs/bin:$evals/shims:$PATH"
 export EVAL_STUB_FALLBACK_DIR="$workspace"
 export HERDR_ENV=1

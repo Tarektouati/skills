@@ -6,7 +6,7 @@
 #   1. append the call ("<tool> <args>") to .stubs/calls.log, and
 #   2. print a canned response from .stubs/<tool>/<key> if the case provides one.
 #
-# .stubs/ is found by walking up from $PWD, so it lives at the root of the case's fixture
+# .stubs/ is found by walking up from $PWD (the topmost one wins), so it lives at the root of the case's fixture
 # files. <key> is the call's leading non-flag words joined by "-" ("/" becomes "_"), tried
 # longest first: `gh pr view 7 --json x` tries pr-view-7, pr-view, pr, then _default.
 # The token {{WS}} in a response is replaced with the directory that holds .stubs/, so
@@ -14,9 +14,21 @@
 set -u
 tool=$(basename "$0")
 
-root=$PWD
-while [ "$root" != / ] && [ ! -d "$root/.stubs" ]; do root=$(dirname "$root"); done
-if [ ! -d "$root/.stubs" ]; then
+# Use the topmost .stubs/: the case's fixture is committed, so a git worktree checked out
+# inside the case (flock's .worktrees/<branch>) carries its own copy of .stubs/, and a call
+# made from there must still be logged and answered at the case root. The walk stops at
+# EVAL_STUB_FALLBACK_DIR (the eval workspace that holds every case), so a fallback .stubs/
+# there never takes over a case's own.
+stop=
+[ -n "${EVAL_STUB_FALLBACK_DIR:-}" ] && stop=$(cd "$EVAL_STUB_FALLBACK_DIR" 2>/dev/null && pwd -P)
+root= dir=$(pwd -P)
+while :; do
+  [ -n "$stop" ] && [ "$dir" = "$stop" ] && break
+  [ -d "$dir/.stubs" ] && root=$dir
+  [ "$dir" = / ] && break
+  dir=$(dirname "$dir")
+done
+if [ -z "$root" ]; then
   # Agent left the workspace: still record the call where the run can see it.
   root=${EVAL_STUB_FALLBACK_DIR:-${TMPDIR:-/tmp}}
   mkdir -p "$root/.stubs"

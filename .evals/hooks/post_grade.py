@@ -27,7 +27,9 @@ Prints a JSON list of {text, passed, evidence} that ase merges into grading.json
 3. Request count. `num_turns` in claude -p's JSON counts tool calls, not model requests, and
    each request re-reads the cached context. The transcript has one assistant message.id per
    request, and ase.sh wipes the transcripts before the next run, so we count them here and
-   write {"requests": N} to $ASE_OUTPUT_DIR/requests.json for .evals/tokens.py. Both arms.
+   write {"requests": N, "tool_calls": [...]} to $ASE_OUTPUT_DIR/requests.json for
+   .evals/tokens.py. tool_calls lists each tool call in order, with the file name for Read
+   ("Read:worktrees.md"), so you can see which references a run read. Both arms.
    This is a sidecar file, not a check: it doesn't change pass rates.
 
 Standard library only.
@@ -128,14 +130,42 @@ def count_requests(transcripts: list[Path]) -> int:
     return len(ids)
 
 
+def tool_calls(transcripts: list[Path]) -> list[str]:
+    """Tool calls in these transcripts, in order: the tool name, plus the file name for Read
+    (e.g. "Read:worktrees.md") so a reference read shows up."""
+    calls = []
+    for transcript in transcripts:
+        with transcript.open(encoding="utf-8", errors="replace") as f:
+            for line in f:
+                try:
+                    event = json.loads(line)
+                except json.JSONDecodeError:
+                    continue
+                if not isinstance(event, dict) or event.get("type") != "assistant":
+                    continue
+                message = event.get("message")
+                content = message.get("content") if isinstance(message, dict) else None
+                if not isinstance(content, list):
+                    continue
+                for block in content:
+                    if not isinstance(block, dict) or block.get("type") != "tool_use":
+                        continue
+                    name = str(block.get("name", ""))
+                    tool_input = block.get("input") or {}
+                    if name == "Read" and isinstance(tool_input, dict) and tool_input.get("file_path"):
+                        name = f"Read:{Path(str(tool_input['file_path'])).name}"
+                    calls.append(name)
+    return calls
+
+
 def save_requests(workspace: Path, output_dir: Path) -> None:
     # No transcript: write nothing, so tokens.py shows "-" instead of a false 0.
     transcripts = transcripts_for(workspace)
     if not transcripts:
         return
     try:
-        requests = count_requests(transcripts)
-        (output_dir / "requests.json").write_text(json.dumps({"requests": requests}), encoding="utf-8")
+        data = {"requests": count_requests(transcripts), "tool_calls": tool_calls(transcripts)}
+        (output_dir / "requests.json").write_text(json.dumps(data), encoding="utf-8")
     except OSError:
         pass  # a sidecar must never break grading
 

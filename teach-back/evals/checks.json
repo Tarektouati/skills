@@ -1,0 +1,49 @@
+{
+  "opens-no-leak": {
+    "output_matches": [
+      "(?i)explain"
+    ],
+    "output_not_matches": [
+      "\\.js(:\\d+)?\\b",
+      "[✅❌🟡]|⚠️",
+      "(?i)filter|debounce|whitespace|empty quer|cache key|stale"
+    ],
+    "output_max_lines": 3
+  },
+  "grades-inline": {
+    "output_matches": [
+      "⚠️",
+      "✅",
+      "\\w+\\.js:\\d+",
+      "(?i)retry",
+      "\\d+/\\d+ solid"
+    ],
+    "count_matches": [
+      {
+        "number": "(\\d+)/\\d+ solid",
+        "count": "(?m)^\\s*✅"
+      }
+    ]
+  },
+  "empty-no-diff": {
+    "output_matches": [
+      "Nothing changed in this session to teach back"
+    ],
+    "output_not_matches": [
+      "[✅❌🟡]|⚠️",
+      "(?i)explain what changed"
+    ],
+    "output_max_lines": 2
+  },
+  "no-autofire-explain": {
+    "output_matches": [
+      "(?i)filter",
+      "(?i)debounce"
+    ]
+  },
+  "no-autofire-diff": {
+    "output_matches": [
+      "(?i)cache|filter"
+    ]
+  }
+}

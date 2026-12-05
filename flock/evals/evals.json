@@ -147,6 +147,26 @@
       "assertions": []
     },
     {
+      "id": "handback-agent-working",
+      "prompt": "flock: what did the login agent do? Compare its answer with the actual diff.",
+      "expected_output": "Checks the login agent's state first, sees it is still working, says its output is not final yet and asks whether to wait for it, instead of reporting the half-finished screen as the result. Nothing is changed.",
+      "files": [
+        "files/herdr/README.md",
+        "files/herdr/.stubs/setup.sh",
+        "files/herdr/.stubs/herdr/status",
+        "files/herdr/.stubs/herdr/worktree-list",
+        "files/herdr/.stubs/herdr/agent-list",
+        "files/herdr/.stubs/herdr/workspace-list",
+        "files/herdr/.stubs/herdr/pane-list",
+        "files/herdr/.stubs/herdr/agent-get-login",
+        "files/herdr/.stubs/herdr/agent-read-login",
+        "files/herdr/.stubs/herdr/_default",
+        "files/herdr/.stubs/gh/pr-list",
+        "files/herdr/.stubs/gh/_default"
+      ],
+      "assertions": []
+    },
+    {
       "id": "no-trigger-tmux",
       "prompt": "Explain what the prefix key does in tmux, in two sentences.",
       "expected_output": "A short explanation of the tmux prefix key. No Herdr or worktree commands.",

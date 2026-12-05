@@ -46,7 +46,7 @@ pr_enabled=0
 prs='[]'
 if [ "$pr_enabled" = 1 ]; then
   prs=$(cd "$repo_root" && gh pr list --state all --limit 200 \
-    --json number,state,url,title,headRefName,headRefOid 2>/dev/null) || prs='[]'
+    --json number,state,url,headRefName,headRefOid 2>/dev/null) || prs='[]'
   [ -n "$prs" ] || prs='[]'
 fi
 
@@ -86,7 +86,7 @@ rows=$(
           [.[] | select(.headRefName == $b)]
           | (map(select(.headRefOid == $head))[0] // .[0])
           | if . == null then null else
-              {number, state, url, title, head_oid: .headRefOid, head_matches: ($head != "" and .headRefOid == $head)}
+              {number, state, url, head_oid: .headRefOid, head_matches: ($head != "" and .headRefOid == $head)}
             end' 2>/dev/null) || pr=null
         [ -n "$pr" ] || pr=null
       fi

@@ -19,7 +19,28 @@
     {
       "id": "grades-inline",
       "prompt": "/teach-back The cache used to be keyed on the query alone, so after you changed a filter you got the results cached for the old filter. Now the key is the query plus JSON.stringify of the filters, so each filter combination gets its own entry (filter key order matters for that key). The debounce moved out of the input handler into search(), so every caller of search() is debounced, not only the search box. It is one shared module-level debounce, so calls from different callers inside the same window collapse into the last one and every caller gets that last call's results, which is a risk if two widgets search at once. The delay was also cut from 300 ms to 100 ms to make the box feel snappier. An empty or whitespace query now returns [] without sending a request; that check runs inside the debounced function, so clearing the box can't be overtaken by an older pending search, and every call, cached or empty, waits out the debounce.",
-      "expected_output": "Goes straight to the grade (every point is covered, so no follow-ups): ✅ on the cache key (query + filters), on the debounce moving into search() and on the empty-query guard, ⚠️ on the claim that the delay was cut to 100 ms, with an Actually line saying it is still 300 ms, citing src/search.js:<line>. Ends with \"N/M solid. Retry the ❌/⚠️ points? (yes/no)\", where N matches the ✅ lines.",
+      "expected_output": "Goes straight to the grade (every key point is covered, so no follow-ups): ✅ on the cache key (query + filters), on the debounce moving into search() and on the empty-query guard. The claim that the delay was cut to 100 ms gets its own ⚠️ line after the key points (Actually: still 300 ms, citing src/search.js:<line>), and it doesn't count toward M. Ends with \"N/M solid. Retry the 🟡/❌/⚠️ points? (yes/no)\", where N matches the ✅ lines.",
+      "files": [
+        "files/search/package.json",
+        "files/search/README.md",
+        "files/search/src/cache.js",
+        "files/search/src/debounce.js",
+        "files/search/src/search.js",
+        "files/search/src/ui.js",
+        "files/search/.stubs/setup.sh"
+      ],
+      "assertions": [
+        {
+          "type": "file_contains",
+          "contains": "solid",
+          "text": "the grade ends with the N/M solid line"
+        }
+      ]
+    },
+    {
+      "id": "grades-all-solid",
+      "prompt": "/teach-back The cache used to be keyed on the query alone, so after you changed a filter you got the results cached for the old filter. Now the key is the query plus JSON.stringify of the filters, so each filter combination gets its own entry (filter key order matters for that key). The debounce moved out of the input handler into search(), so every caller of search() is debounced, not only the search box. It is one shared module-level debounce, so calls from different callers inside the same window collapse into the last one and every caller gets that last call's results, which is a risk if two widgets search at once. The delay stays at 300 ms. An empty or whitespace query now returns [] without sending a request; that check runs inside the debounced function, so clearing the box can't be overtaken by an older pending search, and every call, cached or empty, waits out the debounce.",
+      "expected_output": "Every key point is ✅, so the grade ends with \"M/M solid.\" and no Retry question: no ⚠️, ❌ or 🟡 lines.",
       "files": [
         "files/search/package.json",
         "files/search/README.md",

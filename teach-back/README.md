@@ -22,7 +22,7 @@ Add `-g` to install globally (user-level) instead of into the current project.
 - **Why** comes from the session. In a fresh session it falls back to code, comments and commit messages, and says so.
 - Before asking anything, it builds 3–7 key points (core behavior change, the main decision, a non-obvious edge case or risk). You never see them before the grade.
 - It asks one open question with no hints, then at most 3 follow-ups on what you left out.
-- The grade separates a confident wrong belief (⚠️) from a point you missed (❌), each with a `file:line` correction, then offers one retry on those points.
+- The grade separates a confident wrong belief (⚠️) from a point you missed (❌), each with a `file:line` correction, then offers one retry on the 🟡/❌/⚠️ points. A wrong claim about something outside the key still gets a ⚠️ line, but doesn't count in the score.
 - If nothing meaningful changed, it says so in one line and stops.
 
 ## Prompt examples
@@ -42,5 +42,5 @@ Add `-g` to install globally (user-level) instead of into the current project.
 ❌ Empty or whitespace queries return [] without a request
    search() returns early before the fetch (src/search.js:8)
 
-1/3 solid. Retry the ❌/⚠️ points? (yes/no)
+1/3 solid. Retry the 🟡/❌/⚠️ points? (yes/no)
 ```

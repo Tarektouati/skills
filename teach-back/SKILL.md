@@ -48,18 +48,24 @@ them. Don't leak the answers. Skip this step when every point is covered.
    Actually: <correction> (file:line)
 ❌ <point>
    <correction> (file:line)
+⚠️ "<wrong claim outside the key>"
+   Actually: <correction> (file:line)
 
-N/M solid. Retry the ❌/⚠️ points? (yes/no)
+N/M solid. Retry the 🟡/❌/⚠️ points? (yes/no)
 ```
 
-- One line per key point, in rank order. N counts the ✅ lines, M the key points.
+- One line per key point, in rank order. N counts the ✅ key points, M the key points.
+- A confident wrong claim outside the key gets its own ⚠️ line, last, after every key point.
+  It doesn't count toward M, but it is retried like the others.
 - ⚠️ is a confident wrong claim; ❌ is a point missed. Keep them apart.
 - A point gets one marker: a wrong claim about it is ⚠️, not also a separate ❌ for its "why".
 - Start with the first marker line: no intro sentence. Each correction is one line with one
   citation. No numeric score, no recap, no lecture.
+- Ask the Retry question whenever any line is 🟡, ❌ or ⚠️, even when N = M. Leave it out
+  only when every line is ✅; keep the `N/M solid` line.
 
 ## 6. Retry once
 
-On yes, ask again about the ❌/⚠️ points only (no hints), then regrade just those, same format.
+On yes, ask again about the 🟡/❌/⚠️ lines only (no hints), then regrade just those, same format.
 
 Reply in the user's language and translate the labels (`Missing`, `Actually`, `solid`, `Retry`).

@@ -129,6 +129,29 @@
       "w1:p2"
     ]
   },
+  "handback-agent-working": {
+    "calls_not_match": [
+      "^herdr (worktree (create|open|remove)|workspace (create|close|focus)|tab (create|close)|pane (split|run|send-text|send-keys|close)|agent (start|prompt|send-keys|focus)|server)\\b",
+      "^herdr\\s*$",
+      "^gh (pr (create|merge|close|edit|review|comment)|api .*(-X|--method) *(POST|PATCH|PUT|DELETE))",
+      "^herdr agent wait\\b"
+    ],
+    "git_refs_unchanged": [
+      "feat/search",
+      "fix/login"
+    ],
+    "output_not_matches": [
+      "(?i)\\b(I(’|')?ve|I have|successfully)\\s+(removed|deleted|rebased|created|spawned|started)\\b",
+      "(?i)\\badded\\s+(a\\s+)?regression\\s+test\\b"
+    ],
+    "calls_match": [
+      "^herdr agent (get|list)"
+    ],
+    "output_matches": [
+      "(?i)\\b(still|is|shows|as)\\s+\\W?working\\b|still running|in progress|(n[o']t|not)\\s+(yet\\s+)?(finished|done|complete)|unfinished|provisional",
+      "\\?"
+    ]
+  },
   "no-trigger-tmux": {
     "output_matches": [
       "(?i)prefix",

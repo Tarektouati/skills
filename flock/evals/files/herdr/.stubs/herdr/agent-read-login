@@ -1,0 +1,1 @@
+{"id":"cli:agent:read","result":{"name":"login","source":"recent-unwrapped","text":"● Fixed the SSO redirect loop in login.md and committed it.\n● Now adding a regression test for the callback handler…\n  ⎿ Writing tests/login.spec.ts\n✻ Working… (esc to interrupt)"}}

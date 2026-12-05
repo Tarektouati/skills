@@ -2,8 +2,8 @@
 
 A Herdr skill that also manages git worktrees. It's a superset of Herdr's built-in `herdr` skill.
 
-- `SKILL.md`: the entry point. Preflight, the **confirmation gate**, core Herdr rules, and the worktree workflows.
-- `references/worktrees.md`: detailed spawn / status / cleanup / sync / hand-back flows, and Herdr's worktree JSON shapes.
+- `SKILL.md`: the entry point, enough for a normal run of every workflow. Preflight, the **confirmation gate**, core Herdr rules, and the worktree workflows.
+- `references/worktrees.md`: edge cases only. Herdr's worktree JSON shapes, `wt-status.sh --json` fields, spawn failures, multi-spawn, the PR flow, and troubleshooting.
 - `references/herdr-core.md`: a snapshot of `herdr --skill` (herdr 0.9.1).
 - `scripts/`: POSIX sh + jq. Requires `herdr`, `jq`, `git`; `gh` is optional, for PR info.
   - `wt-status.sh`: read-only table or JSON of the worktrees, their workspaces, agents, dirty and ahead/behind counts, and PRs.

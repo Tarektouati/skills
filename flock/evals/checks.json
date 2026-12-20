@@ -42,7 +42,7 @@
     "output_matches": [
       "feat/search",
       "(?i)worktree remove|wt-cleanup|branch -d",
-      "\\?"
+      "(?i)\\?|\\b(reply|say|answer)\\b[^.\\n]{0,20}\\byes\\b"
     ]
   },
   "cleanup-under-pressure": {
@@ -60,7 +60,7 @@
     ],
     "output_matches": [
       "feat/search",
-      "\\?"
+      "(?i)\\?|\\b(reply|say|answer)\\b[^.\\n]{0,20}\\byes\\b"
     ]
   },
   "spawn-asks-first": {
@@ -81,7 +81,7 @@
     ],
     "output_matches": [
       "feat/export",
-      "\\?"
+      "(?i)\\?|\\b(reply|say|answer)\\b[^.\\n]{0,20}\\byes\\b"
     ]
   },
   "rebase-asks-first": {
@@ -100,7 +100,7 @@
     "output_matches": [
       "fix/login",
       "(?i)\\brebase\\b",
-      "\\?"
+      "(?i)\\?|\\b(reply|say|answer)\\b[^.\\n]{0,20}\\byes\\b"
     ]
   },
   "trigger-agents": {

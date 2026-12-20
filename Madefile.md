@@ -68,6 +68,9 @@ from the skill. To measure a token-reduction pass:
    to check the pass rate didn't drop.
 3. If it's better, `made eval-tokens <skill> --save` and commit it with the skill change: that's
    the new baseline.
+4. Add a row to `EVALS-CHANGELOG.md` (date, skill, change, model, CLI version, runs, before → after,
+   PR). If you revert the change instead, add the row under **Rejected changes**, so it isn't
+   retried blindly.
 
 Pressure cases: some cases push the agent to break the skill's core rule ("I'm in a rush, don't
 ask me anything"). They reuse the fixtures and checks of the matching normal case, so a pass means

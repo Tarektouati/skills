@@ -1,0 +1,25 @@
+# Evals changelog
+
+One row per measured change to a skill: what changed, what it was measured on, and what moved.
+Append-only, newest first. Add a row after `made eval-tokens <skill> --save` (or after a
+`made eval` that decides a change); put a change you reverted under **Rejected changes**, so it
+isn't retried blindly. See [Madefile.md](Madefile.md#evals).
+
+- **change**: `description`, `body` (SKILL.md) or `reference`, then a few words.
+- **before → after**: pass rate, trigger rate or tokens, the numbers that decided it. Token figures
+  are `made eval-tokens` means of Δ (with − without skill) per case: on-fire total input and cost,
+  or listing-tax cache write.
+- **runs**: `--runs` per case and arm. Compare only rows on the same model and CLI version.
+
+## Accepted changes
+
+| date | skill | change | model | CLI | runs | before → after | kept / reverted | PR |
+|---|---|---|---|---|---|---|---|---|
+| 2026-12-05 | flock | body + reference: preflight runs with the first read-only call; `references/worktrees.md` keeps only edge cases | claude-sonnet-5-5 | 2.1.332 | 3 | on-fire input +35,256 → +17,391, requests +1.0 → +0.2, cost +$0.0094 → +$0.0091; listing-tax cache write +198 → +180 (on-fire covers 7 → 8 cases); with-skill pass rate 100% → 100% | kept | #13 |
+| 2026-12-03 | semantic-review | body: label table is the rubric; `labels.md` and `posting.md` read only when needed | claude-sonnet-5-5 | 2.1.332 | 3 | on-fire input +24,630 → +12,039, requests +0.8 → +0.2, cost +$0.0242 → +$0.0110; with-skill pass rate 100% → 100% | kept | #8 |
+| 2026-12-01 | keep-digging | description + body: one parallel read round, 1–2 lines per layer; description 158 → ~76 tokens | claude-sonnet-5-5 | 2.1.332 | 3 | on-fire input +20,970 → +15,571, cost +$0.0125 → +$0.0022; listing-tax cache write +222 → +200; with-skill pass rate 100% → 100% | kept | #6 |
+
+## Rejected changes
+
+| date | skill | change | model | CLI | runs | before → after | kept / reverted | PR |
+|---|---|---|---|---|---|---|---|---|

@@ -94,6 +94,7 @@ prints every failure:
   every check in it is one the hook knows (a typo would be skipped silently), of the right type and
   not empty, and `triggers.json` ids are cases in `evals.json`;
 - fixtures: every path in a case's `files` exists under `evals/`.
+- regexes: every regex in `checks.json` compiles (a bad one would crash the post-grade hook).
 
 Trigger tier: `made eval-triggers` checks, without a model, that the descriptions of the
 auto-invoked skills (flock, keep-digging) still pull in the prompts they should and keep out the

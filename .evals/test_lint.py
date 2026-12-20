@@ -122,6 +122,17 @@ class LintTest(unittest.TestCase):
         self.f.evals([{"id": "one", "prompt": "p", "files": ["files/a.txt", "files/.stubs/setup.sh"]}])
         self.assertEqual(self.failures("fixtures"), ["case one: fixture files/.stubs/setup.sh does not exist under evals/"])
 
+    def test_regexes_compile(self):
+        self.f.checks({"one": {"output_matches": ["ok", "x|(?i)y"], "output_max_matches": {"(": 1},
+                               "count_matches": [{"number": "(\\d+) items", "count": "["}]}})
+        failures = self.failures("regexes")
+        self.assertEqual([f.split(" doesn't")[0] for f in failures], [
+            "one: output_matches /x|(?i)y/", "one: output_max_matches /(/", "one: count_matches /[/"])
+
+    def test_regexes_leave_wrong_types_to_the_evals_rule(self):
+        self.f.checks({"one": {"output_matches": 5, "output_max_matches": None, "count_matches": ["x"]}})
+        self.assertEqual(self.failures("regexes"), [])
+
     def test_main_prints_every_failure_and_exits_1(self):
         self.f.checks({})
         self.f.skill_md("other", "Do demo things.", "`references/guide.md`")

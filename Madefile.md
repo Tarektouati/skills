@@ -12,8 +12,8 @@ Every skill has an eval suite in `<skill>/evals/evals.json`, in the
 [agent-skill-eval](https://pypi.org/project/agent-skill-eval/) (`ase`) runs each case
 against Claude Code (`claude -p`), with and without the skill. There is no LLM judge: every
 check is deterministic (regexes on the output, the stub call log, git state). Runs are local
-only, because they call Claude and use your quota. CI only runs `made eval-validate` and
-`made eval-test`, with no model calls.
+only, because they call Claude and use your quota. CI only runs `made eval-validate`,
+`made eval-test` and `made eval-triggers`, with no model calls.
 
 Auth: each run uses an empty Claude config dir, so your normal login isn't visible to it.
 Set one of:
@@ -66,6 +66,21 @@ with `~` on changes within run-to-run noise. To measure a token-reduction pass:
 3. If it's better, `made eval-tokens <skill> --save` and commit it with the skill change: that's
    the new baseline.
 
+Trigger tier: `made eval-triggers` checks, without a model, that the descriptions of the
+auto-invoked skills (flock, keep-digging) still pull in the prompts they should and keep out the
+ones they shouldn't. Each such skill has `<skill>/evals/triggers.json`: positive and negative
+prompts and a `floor`. Every prompt is scored against every routed description (stemmed TF-IDF,
+cosine; a trailing "Not for ..." clause is cut). A positive must reach its skill's floor and rank
+it first; a negative must stay under every floor. It is a **lexical proxy**: a failure usually
+means "fix the description", and live `made eval` stays the ground truth.
+
+- Prompts with an `id` are the seed cases from `evals.json`; the rest are near-misses in the same
+  vocabulary. `made eval-triggers --calibrate <skill>` proposes a floor from the seeds (midpoint of
+  the highest negative and lowest positive score); write it with today's date in `floor_set`.
+- A case the proxy can't separate (a paraphrase, a near-miss that only differs in intent) carries
+  `known_gap` with the reason. It is shown as `gap` and doesn't fail; once it passes, the run
+  fails so the flag gets removed.
+
 To add a case, append it to the skill's `evals.json` (and `checks.json` for regex checks),
 then run `made eval-validate` and `made eval <skill> -- --eval-id <id>`.
 
@@ -86,6 +101,12 @@ Validates every evals.json against the ase schema. No model calls.
 Unit tests for the eval tooling (.evals/tokens.py and the post-grade hook). No model calls.
 ```bash
 python -m unittest discover -s .evals -p 'test_*.py'
+```
+
+### eval-triggers
+Offline trigger tier: scores <skill>/evals/triggers.json against the auto-invoked descriptions. No model calls. Usage: made eval-triggers [--calibrate skill].
+```bash
+python .evals/triggers.py "$@"
 ```
 
 ### eval

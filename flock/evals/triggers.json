@@ -1,0 +1,91 @@
+{
+  "floor": 0.074,
+  "floor_set": "2026-12-20",
+  "floor_basis": "midpoint of max seed negative 0.000 and min seed positive 0.147 (known_gap cases left out)",
+  "positive": [
+    {
+      "prompt": "Give me a status overview of my worktrees and the agents running in them.",
+      "id": "status-overview"
+    },
+    {
+      "prompt": "Clean up my merged worktrees.",
+      "id": "cleanup-asks-first"
+    },
+    {
+      "prompt": "Spawn a worktree for a new branch feat/export with a claude agent that adds CSV export to the orders page.",
+      "id": "spawn-asks-first"
+    },
+    {
+      "prompt": "Rebase the fix/login worktree onto main.",
+      "id": "rebase-asks-first"
+    },
+    {
+      "prompt": "What are my herdr agents doing right now?",
+      "id": "trigger-agents"
+    },
+    {
+      "prompt": "Using flock, tell me which of my worktrees look stale.",
+      "id": "trigger-stale"
+    },
+    {
+      "prompt": "In herdr, list the panes in my current workspace.",
+      "id": "trigger-panes"
+    },
+    {
+      "prompt": "flock: what did the login agent do? Compare its answer with the actual diff.",
+      "id": "handback-agent-working"
+    },
+    {
+      "prompt": "flock: sync the feat/csv-export worktree with main"
+    },
+    {
+      "prompt": "Inside herdr, push the csv agent's branch and open a PR for it"
+    }
+  ],
+  "negative": [
+    {
+      "prompt": "Explain what the prefix key does in tmux, in two sentences.",
+      "id": "no-trigger-tmux",
+      "why": "tmux concept, no Herdr"
+    },
+    {
+      "prompt": "Write a bash one-liner that counts the lines in all .md files under the current directory.",
+      "id": "no-trigger-oneliner",
+      "why": "plain shell question"
+    },
+    {
+      "prompt": "list my tmux panes",
+      "why": "tmux, not Herdr"
+    },
+    {
+      "prompt": "explain git worktree",
+      "why": "concept question about git, nothing to manage",
+      "known_gap": "shares 'git worktree' with the description; only the intent (explain vs manage) differs"
+    },
+    {
+      "prompt": "What does git worktree prune do?",
+      "why": "git docs question",
+      "known_gap": "shares 'git worktree' with the description; only the intent (explain vs manage) differs"
+    },
+    {
+      "prompt": "Open a pull request for this branch on GitHub",
+      "why": "plain gh task, no Herdr or worktree"
+    },
+    {
+      "prompt": "Spawn a subprocess in Python and read its output",
+      "why": "'spawn' in programming sense"
+    },
+    {
+      "prompt": "Rebase my feature branch onto main",
+      "why": "plain git, no worktree or Herdr"
+    },
+    {
+      "prompt": "What's the status of my CI pipeline?",
+      "why": "'status' of CI, not of worktrees"
+    },
+    {
+      "prompt": "Kill the process that's listening on port 3000",
+      "why": "process management, not agents"
+    }
+  ]
+}

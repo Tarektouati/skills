@@ -31,7 +31,7 @@ Each skill has an eval suite in `<skill>/evals/` in the [agentskills.io format](
 
 ```bash
 proto install && made setup          # pinned toolchain (.prototools) + Claude Code
-made eval-validate                   # schema check, no model calls
+made eval-validate                   # schema check + structural lint, no model calls
 made eval-triggers                   # offline trigger check of the descriptions, no model calls
 claude setup-token                   # once: prints a subscription token
 export CLAUDE_CODE_OAUTH_TOKEN=…     # or ANTHROPIC_API_KEY=… for API billing
@@ -39,6 +39,10 @@ made eval flock                      # one skill (or no argument for all)
 made eval-report flock
 made eval-tokens flock               # token cost, vs the committed baseline
 ```
+
+### Structural lint
+
+`made eval-validate` also runs `.evals/lint.py` on every skill: frontmatter name and description length, "Invoke only via" matching `disable-model-invocation`, links and `references/`/`scripts/` paths that exist, every case in `evals.json` having a non-empty `checks.json` entry (and the reverse), and fixtures that exist. It runs in CI.
 
 ### Trigger tier
 

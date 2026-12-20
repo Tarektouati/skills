@@ -31,7 +31,9 @@ Set one of:
 - **Checks**: `<skill>/evals/checks.json` holds each case's checks (output regexes, line
   limits, counts that must match a number in the output, stub calls, git refs; see
   `.evals/hooks/post_grade.py`), and the hook also checks
-  from the Claude Code transcript whether the skill fired.
+  from the Claude Code transcript whether the skill fired. It also copies the stub call log and the tips of
+  the branches those checks name to `calls.log` and `git_refs.json` next to each run's outputs,
+  because ase deletes the case workspace afterwards.
 - **Results** land in `.evals/workspace/` (ignored by git).
 
 Token cost: ase's `tokens` number is uncached input + output only. Claude Code caches almost

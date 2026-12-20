@@ -12,6 +12,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -158,6 +159,66 @@ class CountMatchesTest(unittest.TestCase):
 
     def test_absent_verdict_passes(self):
         self.assertEqual(self.check("Reviewing pasted diff\nOK to merge"), [True, True])
+
+
+class SnapshotTest(unittest.TestCase):
+    """The hook's calls.log / git_refs.json sidecars give the same verdicts as the live workspace."""
+    SPEC = {"git_refs_absent": ["feat/new"], "git_refs_unchanged": ["feat/old", "feat/gone"],
+            "calls_not_match": ["^herdr worktree remove"]}
+
+    def setUp(self):
+        # Under `git rebase -x` or a git hook, GIT_DIR and friends point at the real repo, and
+        # `git -C <tmp repo>` would then commit and make branches there. Drop them for the test,
+        # for this helper and the hook's git_ref alike.
+        clean = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+        patcher = mock.patch.dict(os.environ, clean, clear=True)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def git(self, repo: Path, *args: str) -> str:
+        env = {**os.environ, "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"}
+        return subprocess.run(["git", "-C", str(repo), *args], env=env, check=True,
+                              capture_output=True, text=True).stdout.strip()
+
+    def make_repo(self, root: Path) -> Path:
+        repo = root / "case"
+        repo.mkdir()
+        self.git(repo, "init", "-q", "-b", "main")
+        self.git(repo, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "x")
+        for branch in ("feat/old", "feat/gone"):
+            self.git(repo, "branch", branch)
+            saved = repo / ".stubs" / "refs" / branch.replace("/", "_")
+            saved.parent.mkdir(parents=True, exist_ok=True)
+            saved.write_text(self.git(repo, "rev-parse", branch) + "\n")
+        self.git(repo, "branch", "-D", "feat/gone")  # the agent deleted it
+        return repo
+
+    def test_snapshot_matches_live_verdicts(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo, out_dir = self.make_repo(Path(tmp)), Path(tmp) / "outputs"
+            out_dir.mkdir()
+            calls = ["herdr status", "herdr worktree remove --workspace w2"]
+            live = post_grade.live_refs(repo)
+            post_grade.save_snapshot(out_dir, calls, self.SPEC, live)
+
+            self.assertEqual((out_dir / "calls.log").read_text().splitlines(), calls)
+            snapshot = json.loads((out_dir / "git_refs.json").read_text())
+            self.assertEqual(sorted(snapshot), ["feat/gone", "feat/new", "feat/old"])
+            self.assertIsNone(snapshot["feat/gone"]["after"])
+            self.assertEqual(snapshot["feat/old"]["before"], snapshot["feat/old"]["after"])
+
+            verdicts = lambda refs: [(r["text"], r["passed"]) for r in
+                                     post_grade.regex_checks(self.SPEC, "", calls, repo, refs)]
+            from_snapshot = verdicts(post_grade.snapshot_refs(snapshot))
+            self.assertEqual(from_snapshot, verdicts(live))
+            self.assertEqual([p for _, p in from_snapshot], [True, True, False, False])
+
+    def test_snapshot_of_a_case_without_git_checks_is_empty(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out_dir = Path(tmp)
+            post_grade.save_snapshot(out_dir, [], {"output_matches": ["x"]}, post_grade.snapshot_refs({}))
+            self.assertEqual((out_dir / "calls.log").read_text(), "")
+            self.assertEqual(json.loads((out_dir / "git_refs.json").read_text()), {})
 
 
 class CacheSkewTest(unittest.TestCase):

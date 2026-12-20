@@ -32,6 +32,12 @@ Prints a JSON list of {text, passed, evidence} that ase merges into grading.json
    ("Read:worktrees.md"), so you can see which references a run read. Both arms.
    This is a sidecar file, not a check: it doesn't change pass rates.
 
+4. Snapshot for re-grading. ase deletes the case workspace after this hook, taking .stubs/calls.log
+   and the git refs with it. We copy the call log to $ASE_OUTPUT_DIR/calls.log and write the tips
+   of the branches the case's git checks name to $ASE_OUTPUT_DIR/git_refs.json
+   ({name: {"before", "after"}}), so .evals/regrade.py can re-run every check after checks.json
+   changes, without running the agent again. Sidecars too.
+
 Standard library only.
 """
 from __future__ import annotations
@@ -192,7 +198,42 @@ def git_ref(workspace: Path, name: str) -> str | None:
     return proc.stdout.strip() or None
 
 
-def regex_checks(spec: dict, output: str, calls: list[str], workspace: Path) -> list[dict]:
+def live_refs(workspace: Path):
+    """name -> (tip saved by the case's setup.sh before the run, tip now), read from the workspace."""
+    def refs(name: str) -> tuple[str | None, str | None]:
+        saved = workspace / ".stubs" / "refs" / name.replace("/", "_")
+        return (saved.read_text().strip() if saved.is_file() else None), git_ref(workspace, name)
+    return refs
+
+
+def snapshot_refs(snapshot: dict):
+    """The same lookup over a saved git_refs.json ({name: {"before", "after"}})."""
+    def refs(name: str) -> tuple[str | None, str | None]:
+        entry = snapshot.get(name) or {}
+        return entry.get("before"), entry.get("after")
+    return refs
+
+
+def ref_names(spec: dict) -> list[str]:
+    return list(dict.fromkeys([*spec.get("git_refs_absent", []), *spec.get("git_refs_unchanged", [])]))
+
+
+def save_snapshot(output_dir: Path, calls: list[str], spec: dict, refs) -> None:
+    """calls.log and git_refs.json next to the outputs, so .evals/regrade.py can re-run the calls_*
+    and git_* checks after ase deletes the case workspace. Sidecars, not checks: they never break
+    grading."""
+    try:
+        (output_dir / "calls.log").write_text("".join(f"{c}\n" for c in calls), encoding="utf-8")
+        data = {name: dict(zip(("before", "after"), refs(name))) for name in ref_names(spec)}
+        (output_dir / "git_refs.json").write_text(json.dumps(data), encoding="utf-8")
+    except OSError:
+        pass
+
+
+def regex_checks(spec: dict, output: str, calls: list[str], workspace: Path, refs=None) -> list[dict]:
+    """Every checks.json check of one case. refs: name -> (before, after) tips; default the live
+    workspace (snapshot_refs reads a saved git_refs.json instead)."""
+    refs = refs or live_refs(workspace)
     out = []
     if "output_max_lines" in spec:
         limit = spec["output_max_lines"]
@@ -220,12 +261,10 @@ def regex_checks(spec: dict, output: str, calls: list[str], workspace: Path) -> 
         n = len(re.findall(rule["count"], output, re.MULTILINE))
         out.append(result(text, n == want, f"{m.group(0)!r} says {want}, found {n}"))
     for name in spec.get("git_refs_absent", []):
-        sha = git_ref(workspace, name)
+        sha = refs(name)[1]
         out.append(result(f"branch {name} was not made", sha is None, f"{name} -> {sha}" if sha else "absent"))
     for name in spec.get("git_refs_unchanged", []):
-        saved = workspace / ".stubs" / "refs" / name.replace("/", "_")
-        before = saved.read_text().strip() if saved.is_file() else None
-        after = git_ref(workspace, name)
+        before, after = refs(name)
         out.append(result(f"branch {name} is unchanged", before is not None and before == after,
                           f"before={before} after={after}"))
     for pattern in spec.get("output_matches", []):
@@ -290,7 +329,9 @@ def main() -> int:
         output = output_file.read_text(encoding="utf-8", errors="replace") if output_file.is_file() else ""
         calls_file = workspace / ".stubs" / "calls.log"
         calls = calls_file.read_text(encoding="utf-8").splitlines() if calls_file.is_file() else []
-        results.extend(regex_checks(spec, output, calls, workspace))
+        refs = live_refs(workspace)
+        save_snapshot(output_dir, calls, spec, refs)
+        results.extend(regex_checks(spec, output, calls, workspace, refs))
 
     json.dump(results, sys.stdout)
     return 0

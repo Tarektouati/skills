@@ -159,5 +159,55 @@ class CalibrateTest(unittest.TestCase):
         self.assertTrue(result["overlap"])
 
 
+def make_results(workspace: Path, runs: dict[str, tuple[bool, list[bool]]]) -> None:
+    """An ase workspace: runs maps eval id to (should_trigger, the hook's passed flag per with-skill run)."""
+    it = workspace / "iteration-1"
+    it.mkdir(parents=True)
+    (it / "evals_meta.json").write_text(json.dumps(
+        {"evals": [{"id": i, "should_trigger": st} for i, (st, _) in runs.items()]}), encoding="utf-8")
+    for eval_id, (st, passes) in runs.items():
+        for n, passed in enumerate(passes, 1):
+            run = it / f"eval-{eval_id}" / "claude-code" / "with_skill" / f"run-{n}"
+            (run / "outputs").mkdir(parents=True)
+            (run / "run_meta.json").write_text(json.dumps({"eval_id": eval_id}), encoding="utf-8")
+            hook = [{"text": f"skill {'fired' if st else 'did not fire'} (should_trigger={str(st).lower()})",
+                     "passed": passed, "evidence": "x"}]
+            (run / "outputs" / "post_grade_hooks.json").write_text(json.dumps([{"stdout": json.dumps(hook)}]),
+                                                                    encoding="utf-8")
+
+
+class VsLiveTest(unittest.TestCase):
+    def test_majority_fired_flag_per_case(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            ws = Path(tmp) / "garden-workspace"
+            # p1 fired in 2 of 3 runs; n1 (should not fire) fired in 2 of 3, so its check failed twice.
+            make_results(ws, {"p1": (True, [True, True, False]), "n1": (False, [False, False, True])})
+            self.assertEqual(triggers.live_fired(ws), {"p1": "yes", "n1": "yes"})
+
+    def test_report_lists_disagreements(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            make_skill(root, "garden", GARDEN, suite={
+                "floor": 0.2, "positive": [{"prompt": "prune my garden plants", "id": "p1"}],
+                "negative": [{"prompt": "what is 17 * 23", "id": "n1", "why": "math"}]})
+            make_skill(root, "kitchen", KITCHEN)
+            make_results(root / ".evals" / "workspace" / "garden-workspace",
+                         {"p1": (True, [True]), "n1": (False, [False])})
+            out = io.StringIO()
+            with redirect_stdout(out):
+                self.assertEqual(triggers.main(["--root", str(root), "--vs-live", "garden"]), 0)
+            self.assertIn("agreement: 1/2", out.getvalue())
+            self.assertRegex(out.getvalue(), r"n1 .* no +yes  DISAGREE")
+
+    def test_no_results_is_not_an_error(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            make_skill(root, "garden", GARDEN, suite={"floor": 0.2, "positive": [], "negative": []})
+            err = io.StringIO()
+            with redirect_stderr(err):
+                self.assertEqual(triggers.main(["--root", str(root), "--vs-live", "garden"]), 0)
+            self.assertIn("run made eval garden", err.getvalue())
+
+
 if __name__ == "__main__":
     unittest.main()

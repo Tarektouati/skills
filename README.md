@@ -42,7 +42,7 @@ made eval-tokens flock               # token cost, vs the committed baseline
 
 ### Trigger tier
 
-`made eval-triggers` is a free, lexical check of the auto-invoked skills' descriptions (flock, keep-digging): each prompt in `<skill>/evals/triggers.json` is scored against the descriptions, and must reach (positives) or stay under (negatives) a calibrated floor. It runs in CI. It is only a proxy: a failure usually means "fix the description", and cases it can't separate are marked `known_gap`.
+`made eval-triggers` is a free, lexical check of the auto-invoked skills' descriptions (flock, keep-digging): each prompt in `<skill>/evals/triggers.json` is scored against the descriptions, and must reach (positives) or stay under (negatives) a calibrated floor. It runs in CI. It is only a proxy: a failure usually means "fix the description", cases it can't separate are marked `known_gap`, and `made eval-triggers --vs-live <skill>` shows how well it agrees with the last real run.
 
 ### Token cost
 

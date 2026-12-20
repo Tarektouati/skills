@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Offline trigger tier: a lexical proxy for "would the router pick this skill?". No model calls.
 
-    python3 .evals/triggers.py [--root DIR] [--calibrate SKILL]
+    python3 .evals/triggers.py [--root DIR] [--calibrate SKILL] [--vs-live SKILL [--workspace DIR]]
 
 Scores each prompt in <skill>/evals/triggers.json against the descriptions of the auto-invoked
 skills (those without `disable-model-invocation: true`, so their description reaches the router),
@@ -17,6 +17,8 @@ description: it names what must not match, so its words would only pull the wron
 This is a proxy: a failure usually means "fix the description", and live `made eval` stays the
 ground truth. --calibrate proposes a floor from the seed cases (those with an `id` linking them to
 evals.json): the midpoint between the highest seed-negative score and the lowest seed-positive one.
+--vs-live reads the latest ase results (no model calls) and lists the seed cases where the lexical
+verdict and the real fired flag disagree: that is how far the proxy can be trusted.
 Standard library only.
 """
 from __future__ import annotations
@@ -161,8 +163,10 @@ def evaluate(root: Path) -> tuple[list[dict], list[str]]:
                     reason = "passes now: remove known_gap" if passed else f"{reason} ({case['known_gap']})"
                 else:
                     status = "pass" if passed else "FAIL"
+                top = max(scores.values(), default=0.0)
+                fires = {k: scores[k] >= floors[k] and scores[k] == top for k in floors}
                 rows.append({"skill": skill, "kind": kind, "id": case.get("id"), "prompt": case["prompt"],
-                             "scores": scores, "status": status, "reason": reason})
+                             "scores": scores, "fires": fires, "status": status, "reason": reason})
     return rows, list(corpus.docs)
 
 
@@ -176,6 +180,55 @@ def calibrate(rows: list[dict], skill: str) -> dict:
         return {"skill": skill, "floor": None, "basis": "no seed positives"}
     return {"skill": skill, "floor": round((lo + hi) / 2, 3), "overlap": lo >= hi,
             "basis": f"midpoint of max seed negative {lo:.3f} and min seed positive {hi:.3f}"}
+
+
+def live_fired(workspace: Path) -> dict[str, str]:
+    """{eval id: 'yes'|'no'} from the latest ase iteration: the majority over the with-skill runs."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import tokens  # the same reader made eval-tokens uses
+
+    iterations = sorted((int(p.name.split("-")[1]), p) for p in workspace.glob("iteration-*")
+                        if p.name.split("-")[1].isdigit())
+    if not iterations:
+        return {}
+    it_dir = iterations[-1][1]
+    meta = tokens.load(it_dir / "evals_meta.json") or {}
+    should = {str(e["id"]): bool(e.get("should_trigger", True)) for e in meta.get("evals", [])}
+    out = {}
+    for arm in sorted(it_dir.glob("eval-*/claude-code/with_skill")):
+        votes, eval_id = [], None
+        for run in tokens.run_dirs(arm):
+            run_meta = tokens.load(run / "run_meta.json") or {}
+            eval_id = str(run_meta.get("eval_id") or arm.parent.parent.name.removeprefix("eval-"))
+            votes.append(tokens.fired_from_hook(run / "outputs", should.get(eval_id, True)))
+        known = [v for v in votes if v in ("yes", "no")]
+        if eval_id and known:
+            out[eval_id] = "yes" if known.count("yes") >= known.count("no") else "no"
+    return out
+
+
+def render_live(rows: list[dict], skill: str, live: dict[str, str]) -> str:
+    """Seed cases of `skill` where the lexical verdict and the real fired flag can be compared."""
+    linked = [r for r in rows if r["skill"] == skill and r["id"] in live]
+    head = f"{'id':<26} {'prompt':<48} {'lexical':>8} {'live':>5}  "
+    lines = [head, "-" * (len(head) + 8)]
+    agree = 0
+    for r in linked:
+        lexical = "yes" if r["fires"].get(skill) else "no"
+        same = lexical == live[r["id"]]
+        agree += same
+        prompt = r["prompt"].replace("\n", " ")
+        prompt = prompt if len(prompt) <= 48 else prompt[:45] + "..."
+        gap = " (known_gap)" if r["status"] in ("gap", "GAP PASSES") else ""
+        lines.append(f"{r['id']:<26} {prompt:<48} {lexical:>8} {live[r['id']]:>5}  "
+                     f"{'agree' if same else 'DISAGREE'}{gap}")
+    if linked:
+        lines += ["", f"agreement: {agree}/{len(linked)} ({100 * agree / len(linked):.0f}%)",
+                  "lexical = scores at or above its floor and ranks first; live = the skill fired in the "
+                  "with-skill runs (majority)"]
+    else:
+        lines.append("no seed case (with an id) has a live result")
+    return "\n".join(lines)
 
 
 def render(rows: list[dict], skills: list[str]) -> str:
@@ -198,6 +251,9 @@ def main(argv=None) -> int:
     p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     p.add_argument("--root", type=Path, default=REPO, help="repo root (default: this repo)")
     p.add_argument("--calibrate", metavar="SKILL", help="print a proposed floor for SKILL and exit")
+    p.add_argument("--vs-live", metavar="SKILL",
+                   help="compare the lexical verdicts with the latest ase results for SKILL (report only)")
+    p.add_argument("--workspace", type=Path, help="ase results root (default: <root>/.evals/workspace)")
     args = p.parse_args(argv)
 
     rows, skills = evaluate(args.root)
@@ -206,6 +262,14 @@ def main(argv=None) -> int:
             print(f"triggers: {args.calibrate} is not an auto-invoked skill", file=sys.stderr)
             return 2
         print(json.dumps(calibrate(rows, args.calibrate), indent=2))
+        return 0
+    if args.vs_live:
+        workspace = (args.workspace or args.root / ".evals" / "workspace") / f"{args.vs_live}-workspace"
+        live = live_fired(workspace)
+        if not live:
+            print(f"triggers: no ase results in {workspace}: run made eval {args.vs_live}", file=sys.stderr)
+            return 0
+        print(render_live(rows, args.vs_live, live))
         return 0
     print(render(rows, skills))
     missing = [s for s in skills if not (args.root / s / "evals" / "triggers.json").is_file()]

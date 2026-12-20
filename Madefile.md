@@ -80,6 +80,9 @@ means "fix the description", and live `made eval` stays the ground truth.
 - A case the proxy can't separate (a paraphrase, a near-miss that only differs in intent) carries
   `known_gap` with the reason. It is shown as `gap` and doesn't fail; once it passes, the run
   fails so the flag gets removed.
+- `made eval-triggers --vs-live <skill>` reads the latest `made eval` results (no model calls) and
+  lists the seed cases where the lexical verdict and the real fired flag disagree: that is how far
+  the proxy can be trusted.
 
 To add a case, append it to the skill's `evals.json` (and `checks.json` for regex checks),
 then run `made eval-validate` and `made eval <skill> -- --eval-id <id>`.
@@ -104,7 +107,7 @@ python -m unittest discover -s .evals -p 'test_*.py'
 ```
 
 ### eval-triggers
-Offline trigger tier: scores <skill>/evals/triggers.json against the auto-invoked descriptions. No model calls. Usage: made eval-triggers [--calibrate skill].
+Offline trigger tier: scores <skill>/evals/triggers.json against the auto-invoked descriptions. No model calls. Usage: made eval-triggers [--calibrate skill | --vs-live skill [--workspace dir]].
 ```bash
 python .evals/triggers.py "$@"
 ```

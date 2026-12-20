@@ -1,7 +1,8 @@
 name: Validate evals
 
 # Checks the eval suites and the Madefile without calling any model: no secrets, no token
-# cost. The evals themselves call Claude Code and run locally only; see Madefile.md.
+# cost. It installs the pinned Claude Code CLI and checks that it starts on the pinned node,
+# but the evals themselves call Claude Code and run locally only; see Madefile.md.
 
 on:
   pull_request:
@@ -31,6 +32,15 @@ jobs:
 
       - name: Install toolchain
         run: proto install
+
+      - name: Show toolchain
+        run: python --version && node --version
+
+      - name: Install Claude Code CLI
+        run: made setup
+
+      - name: Check Claude Code CLI starts
+        run: .evals/shims/claude --version
 
       - name: Check Madefile
         run: made --check --strict

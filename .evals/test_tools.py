@@ -1,7 +1,7 @@
 """Unit tests for the eval tooling: the post-grade hook's request count and tokens.py's
 cache warmth guard. No model calls: every run is a small fixture in a temp dir.
 
-    python3 -m unittest discover -s .evals -p 'test_*.py'    (made eval-test)
+    python -m unittest discover -s .evals -p 'test_*.py'    (made eval-test)
 """
 from __future__ import annotations
 

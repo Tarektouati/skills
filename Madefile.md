@@ -85,7 +85,7 @@ Validates every evals.json against the ase schema. No model calls.
 ### eval-test
 Unit tests for the eval tooling (.evals/tokens.py and the post-grade hook). No model calls.
 ```bash
-python3 -m unittest discover -s .evals -p 'test_*.py'
+python -m unittest discover -s .evals -p 'test_*.py'
 ```
 
 ### eval
@@ -144,9 +144,9 @@ for skill in "${skills[@]}"; do
   [ "$force" = 1 ] && args+=(--force)
   # Compare with the committed baseline, not the working-tree file: after --save that file is this run.
   if git cat-file -e "HEAD:$skill/evals/tokens.json" 2>/dev/null; then
-    git show "HEAD:$skill/evals/tokens.json" | python3 .evals/tokens.py "${args[@]}" --baseline - || failed=1
+    git show "HEAD:$skill/evals/tokens.json" | python .evals/tokens.py "${args[@]}" --baseline - || failed=1
   else
-    python3 .evals/tokens.py "${args[@]}" || failed=1
+    python .evals/tokens.py "${args[@]}" || failed=1
   fi
   echo
 done

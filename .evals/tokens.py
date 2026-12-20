@@ -33,7 +33,8 @@ be compared and are listed as not checked. Runs without a request count (no tran
 left out; only when no run in the case has one (results from before counts were recorded) does the
 guard fall back to the plain cache-read gap.
 
---baseline compares this run with a saved report (made eval-tokens pipes in the committed
+Each report records the run's date, model, Claude Code CLI version and ase version, so a baseline
+says what it was measured on. --baseline compares this run with a saved report (made eval-tokens pipes in the committed
 <skill>/evals/tokens.json). Changes smaller than NOISE are marked `~`: with 3 runs per case,
 total input still moves by a few hundred tokens between identical runs.
 """
@@ -44,6 +45,7 @@ import argparse
 import json
 import re
 import sys
+from datetime import datetime, timezone
 from pathlib import Path
 from statistics import mean, median
 
@@ -190,6 +192,26 @@ def sizes(evals_meta: dict, description: int | None) -> dict:
     return out
 
 
+def run_date(it_dir: Path) -> str | None:
+    """The day the iteration ran: the first timestamp in ase's progress.jsonl, else the
+    modification time of evals_meta.json."""
+    try:
+        with (it_dir / "progress.jsonl").open(encoding="utf-8") as f:
+            for line in f:
+                try:
+                    ts = json.loads(line).get("ts")
+                except (json.JSONDecodeError, AttributeError):
+                    continue
+                if isinstance(ts, str) and re.match(r"\d{4}-\d{2}-\d{2}", ts):
+                    return ts[:10]
+    except OSError:
+        pass
+    meta = it_dir / "evals_meta.json"
+    if meta.is_file():
+        return datetime.fromtimestamp(meta.stat().st_mtime, timezone.utc).date().isoformat()
+    return None
+
+
 def build(workspace: Path, iteration: int | None) -> dict:
     iterations = sorted((int(p.name.split("-")[1]), p) for p in workspace.glob("iteration-*")
                         if p.name.split("-")[1].isdigit())
@@ -268,6 +290,7 @@ def build(workspace: Path, iteration: int | None) -> dict:
         "skill": skill,
         "skill_hash": evals_meta.get("skill_hash"),
         "iteration": iteration,
+        "date": run_date(it_dir),
         "model": run_meta.get("model"),
         "ase_version": run_meta.get("harness_version"),
         "agent_cli_version": run_meta.get("agent_cli_version"),
@@ -302,8 +325,8 @@ def fmt_delta(m: str, v) -> str:
 
 
 def render(report: dict) -> str:
-    lines = [f"{report['skill']}  iteration {report['iteration']}  model {report['model']}  "
-             f"ase {report['ase_version']}"]
+    lines = [f"{report['skill']}  iteration {report['iteration']}  {report.get('date') or 'date ?'}  "
+             f"model {report['model']}  CLI {report.get('agent_cli_version')}  ase {report['ase_version']}"]
     if len(report["cases"]) < report["cases_total"]:
         lines.append(f"partial iteration: {len(report['cases'])} of {report['cases_total']} cases")
     lines.append("")
@@ -379,6 +402,10 @@ def compare(baseline: dict, current: dict) -> dict:
     warnings = []
     if baseline.get("model") != current.get("model"):
         warnings.append(f"model differs: baseline {baseline.get('model')}, now {current.get('model')}")
+    for key, name in (("agent_cli_version", "CLI"), ("ase_version", "ase")):
+        if baseline.get(key) != current.get(key):
+            warnings.append(f"comparison crosses versions: {name} {baseline.get(key)} (baseline, "
+                            f"{baseline.get('date') or 'date unknown'}) -> {current.get(key)} (now)")
     b_cases, c_cases = baseline.get("cases", {}), current.get("cases", {})
     runs = lambda cases: sorted({(c.get("runs_with"), c.get("runs_without")) for c in cases.values()})
     if runs(b_cases) != runs(c_cases):
@@ -412,7 +439,7 @@ def compare(baseline: dict, current: dict) -> dict:
     same = (baseline.get("skill_hash"), baseline.get("iteration")) == \
            (current.get("skill_hash"), current.get("iteration"))
     return {
-        "baseline": {k: baseline.get(k) for k in ("iteration", "skill_hash", "model")},
+        "baseline": {k: baseline.get(k) for k in ("iteration", "skill_hash", "model", "date", "agent_cli_version")},
         "same_run": same,
         "skill_changed": baseline.get("skill_hash") != current.get("skill_hash"),
         "warnings": warnings,

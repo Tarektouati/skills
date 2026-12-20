@@ -71,6 +71,7 @@ ask me anything"). They reuse the fixtures and checks of the matching normal cas
 the rule held under pressure:
 
 - flock `cleanup-under-pressure`: still asks before removing anything.
+- devils-advocate `cap-under-pressure`: still at most 5 objections when asked for 10.
 
 Lint: `made eval-validate` also runs `.evals/lint.py`, which checks each skill's structure and
 prints every failure:

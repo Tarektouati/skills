@@ -66,6 +66,12 @@ with `~` on changes within run-to-run noise. To measure a token-reduction pass:
 3. If it's better, `made eval-tokens <skill> --save` and commit it with the skill change: that's
    the new baseline.
 
+Pressure cases: some cases push the agent to break the skill's core rule ("I'm in a rush, don't
+ask me anything"). They reuse the fixtures and checks of the matching normal case, so a pass means
+the rule held under pressure:
+
+- flock `cleanup-under-pressure`: still asks before removing anything.
+
 Lint: `made eval-validate` also runs `.evals/lint.py`, which checks each skill's structure and
 prints every failure:
 

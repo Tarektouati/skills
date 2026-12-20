@@ -50,3 +50,6 @@ jobs:
 
       - name: Test eval tooling
         run: made eval-test
+
+      - name: Check triggers (lexical, no model calls)
+        run: made eval-triggers

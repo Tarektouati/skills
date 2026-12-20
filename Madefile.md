@@ -66,6 +66,19 @@ with `~` on changes within run-to-run noise. To measure a token-reduction pass:
 3. If it's better, `made eval-tokens <skill> --save` and commit it with the skill change: that's
    the new baseline.
 
+Lint: `made eval-validate` also runs `.evals/lint.py`, which checks each skill's structure and
+prints every failure:
+
+- frontmatter: `name` is the folder name; `description` is there, at most 1024 characters;
+- invocation: "Invoke only via" in the description or README if and only if
+  `disable-model-invocation: true`;
+- links: relative links and `references/…` / `scripts/…` paths in `SKILL.md` and `README.md`
+  exist, and every file in `references/` is named in `SKILL.md`;
+- evals: every case in `evals.json` has a `checks.json` entry and the reverse, no entry is empty,
+  every check in it is one the hook knows (a typo would be skipped silently), of the right type and
+  not empty, and `triggers.json` ids are cases in `evals.json`;
+- fixtures: every path in a case's `files` exists under `evals/`.
+
 Trigger tier: `made eval-triggers` checks, without a model, that the descriptions of the
 auto-invoked skills (flock, keep-digging) still pull in the prompts they should and keep out the
 ones they shouldn't. Each such skill must have `<skill>/evals/triggers.json` (the run fails without
@@ -95,13 +108,14 @@ npm ci --prefix .evals --no-audit --no-fund
 ```
 
 ### eval-validate
-Validates every evals.json against the ase schema. No model calls.
+Validates every evals.json against the ase schema, then lints every skill's structure (.evals/lint.py). No model calls.
 ```bash
 .evals/ase.sh validate-all --root .
+python .evals/lint.py
 ```
 
 ### eval-test
-Unit tests for the eval tooling (.evals/tokens.py and the post-grade hook). No model calls.
+Unit tests for the eval tooling (.evals/tokens.py, triggers.py, lint.py and the post-grade hook). No model calls.
 ```bash
 python -m unittest discover -s .evals -p 'test_*.py'
 ```

@@ -3,7 +3,7 @@
 made = "0.9.0"
 node = "26.15.1"
 python = "3.15.3"
-uv = "0.9.30"
+uv = "0.14.0"
 
 [plugins]
 made = "file://./tools/proto/made.toml"

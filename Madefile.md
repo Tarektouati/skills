@@ -58,7 +58,10 @@ checked; more runs (`--runs 3`) make a match likelier.
 
 The baseline is `<skill>/evals/tokens.json` as committed. When a skill has one, `made eval-tokens`
 also compares the latest run with it: baseline, now, and change for each bucket, size, and case,
-with `~` on changes within run-to-run noise. To measure a token-reduction pass:
+with `~` on changes within run-to-run noise. Each saved report records the run's date, model,
+Claude Code CLI version and ase version; when the model or a version differs from the baseline, the
+"vs baseline" section warns that the comparison crosses versions, so a change there may not come
+from the skill. To measure a token-reduction pass:
 
 1. Edit the skill, then `made eval <skill> -- --runs 3` (same model and runs as the baseline).
 2. `made eval-tokens <skill>` and read the "vs baseline" section, and `made eval-report <skill>`

@@ -217,6 +217,45 @@ class CacheSkewTest(unittest.TestCase):
                          {"no-trigger": 2000})
 
 
+class VersionTest(unittest.TestCase):
+    REPORT = {"model": "m", "agent_cli_version": "2.1.332 (Claude Code)", "ase_version": "0.14.0",
+              "date": "2026-11-29"}
+
+    def warnings(self, **now) -> list[str]:
+        return tokens.compare(self.REPORT, {**self.REPORT, **now})["warnings"]
+
+    def test_same_versions_no_warning(self):
+        self.assertEqual(self.warnings(date="2026-12-20"), [])
+
+    def test_cli_change_is_flagged(self):
+        self.assertEqual(self.warnings(agent_cli_version="2.2.0 (Claude Code)"), [
+            "comparison crosses versions: CLI 2.1.332 (Claude Code) (baseline, 2026-11-29) -> 2.2.0 (Claude Code) (now)"])
+
+    def test_ase_change_is_flagged(self):
+        [warning] = self.warnings(ase_version="0.15.0")
+        self.assertIn("crosses versions: ase 0.14.0", warning)
+
+    def test_model_and_cli_change_give_two_warnings(self):
+        self.assertEqual(len(self.warnings(model="other", agent_cli_version="x")), 2)
+
+
+class RunDateTest(unittest.TestCase):
+    def test_date_from_progress_log(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            workspace = make_workspace(Path(tmp), {"with": [(12_000, 1)], "without": [(12_000, 1)]})
+            (workspace / "iteration-1" / "progress.jsonl").write_text(
+                "not json\n" + json.dumps({"event": "suite_started", "ts": "2026-11-29T21:43:39+00:00"}) + "\n",
+                encoding="utf-8")
+            self.assertEqual(tokens.build(workspace, None)["date"], "2026-11-29")
+
+    def test_falls_back_to_evals_meta_mtime(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            workspace = make_workspace(Path(tmp), {"with": [(12_000, 1)], "without": [(12_000, 1)]})
+            meta = workspace / "iteration-1" / "evals_meta.json"
+            os.utime(meta, (1_764_000_000, 1_764_000_000))  # 2025-11-24 UTC
+            self.assertEqual(tokens.build(workspace, None)["date"], "2025-11-24")
+
+
 class SaveRefusalTest(unittest.TestCase):
     def run_tokens(self, workspace: Path, *args: str) -> subprocess.CompletedProcess:
         return subprocess.run([sys.executable, str(HERE / "tokens.py"), str(workspace), *args],

@@ -67,4 +67,6 @@ made eval-tokens flock               # prints the report and a "vs baseline" sec
 made eval-tokens flock --save        # if it's better: write the new baseline, then commit it
 ```
 
+Then add a row to [EVALS-CHANGELOG.md](EVALS-CHANGELOG.md): what changed, the model and CLI version it was measured on, before → after, and whether it was kept. A reverted attempt goes under "Rejected changes", so it isn't retried blindly.
+
 How it works, and how to add a case: [Madefile.md](Madefile.md#evals).

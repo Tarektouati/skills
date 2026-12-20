@@ -12,6 +12,7 @@ Rules, one function each, every one returning a list of failure messages:
                every check is one the post-grade hook knows, of the right type and not empty;
                triggers.json ids exist in evals.json
   fixtures     every path in a case's `files` exists under evals/
+  regexes      every regex in checks.json compiles (a bad one crashes the post-grade hook)
 
 Prints every failure and exits 1 if there is any. Standard library only.
 """
@@ -147,8 +148,29 @@ def check_fixtures(skill: Path) -> list[str]:
     return out
 
 
+def check_regexes(skill: Path) -> list[str]:
+    checks = load_json(skill / "evals" / "checks.json")
+    out = []
+    for case, spec in (checks.items() if isinstance(checks, dict) else []):
+        if not isinstance(spec, dict):
+            continue
+        # Wrong types are the evals rule's to report; reading them here would crash before it prints.
+        spec = {k: v for k, v in spec.items() if type(v) is CHECK_TYPES.get(k)}
+        patterns = [(k, p) for k in ("output_matches", "output_not_matches", "calls_match", "calls_not_match")
+                    for p in spec.get(k, [])]
+        patterns += [("output_max_matches", p) for p in spec.get("output_max_matches", {})]
+        patterns += [("count_matches", rule.get(f)) for rule in spec.get("count_matches", [])
+                     if isinstance(rule, dict) for f in ("number", "count")]
+        for key, pattern in patterns:
+            try:
+                re.compile(pattern)
+            except (re.error, TypeError) as e:
+                out.append(f"{case}: {key} /{pattern}/ doesn't compile: {e}")
+    return out
+
+
 RULES = {"frontmatter": check_frontmatter, "invocation": check_invocation, "links": check_links,
-         "evals": check_evals, "fixtures": check_fixtures}
+         "evals": check_evals, "fixtures": check_fixtures, "regexes": check_regexes}
 
 
 def lint(root: Path) -> list[str]:

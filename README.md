@@ -47,7 +47,7 @@ Cases named `*-under-pressure` push the agent to break the skill's core rule, su
 
 ### Structural lint
 
-`made eval-validate` also runs `.evals/lint.py` on every skill: frontmatter name and description length, "Invoke only via" matching `disable-model-invocation`, links and `references/`/`scripts/` paths that exist, every case in `evals.json` having a non-empty `checks.json` entry (and the reverse), and fixtures that exist. It runs in CI.
+`made eval-validate` also runs `.evals/lint.py` on every skill: frontmatter name and description length, "Invoke only via" matching `disable-model-invocation`, links and `references/`/`scripts/` paths that exist, every case in `evals.json` having a non-empty `checks.json` entry (and the reverse), fixtures that exist, and regexes in `checks.json` that compile. It runs in CI.
 
 ### Trigger tier
 

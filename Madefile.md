@@ -68,8 +68,8 @@ with `~` on changes within run-to-run noise. To measure a token-reduction pass:
 
 Trigger tier: `made eval-triggers` checks, without a model, that the descriptions of the
 auto-invoked skills (flock, keep-digging) still pull in the prompts they should and keep out the
-ones they shouldn't. Each such skill has `<skill>/evals/triggers.json`: positive and negative
-prompts and a `floor`. Every prompt is scored against every routed description (stemmed TF-IDF,
+ones they shouldn't. Each such skill must have `<skill>/evals/triggers.json` (the run fails without
+it): positive and negative prompts and a `floor`. Every prompt is scored against every routed description (stemmed TF-IDF,
 cosine; a trailing "Not for ..." clause is cut). A positive must reach its skill's floor and rank
 it first; a negative must stay under every floor. It is a **lexical proxy**: a failure usually
 means "fix the description", and live `made eval` stays the ground truth.

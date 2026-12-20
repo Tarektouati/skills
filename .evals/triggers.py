@@ -207,11 +207,11 @@ def main(argv=None) -> int:
             return 2
         print(json.dumps(calibrate(rows, args.calibrate), indent=2))
         return 0
-    if not rows:
-        print("triggers: no <skill>/evals/triggers.json for an auto-invoked skill", file=sys.stderr)
-        return 0
     print(render(rows, skills))
-    return 1 if any(r["status"] in ("FAIL", "GAP PASSES") for r in rows) else 0
+    missing = [s for s in skills if not (args.root / s / "evals" / "triggers.json").is_file()]
+    for skill in missing:
+        print(f"triggers: {skill} is auto-invoked but has no {skill}/evals/triggers.json", file=sys.stderr)
+    return 1 if missing or any(r["status"] in ("FAIL", "GAP PASSES") for r in rows) else 0
 
 
 if __name__ == "__main__":

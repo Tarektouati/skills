@@ -10,7 +10,7 @@ import io
 import json
 import tempfile
 import unittest
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -93,7 +93,7 @@ class SuiteTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             make_skill(root, "garden", GARDEN, suite=garden_suite)
-            make_skill(root, "kitchen", KITCHEN)
+            make_skill(root, "kitchen", KITCHEN, suite={"floor": 0.2, "positive": [], "negative": []})
             out = io.StringIO()
             with redirect_stdout(out):
                 code = triggers.main(["--root", str(root)])
@@ -123,6 +123,22 @@ class SuiteTest(unittest.TestCase):
         code, _, rows = self.run_suite(suite)
         self.assertEqual(code, 1)
         self.assertEqual(rows[1]["status"], "GAP PASSES")
+
+
+class MissingSuiteTest(unittest.TestCase):
+    def test_auto_invoked_skill_without_a_suite_fails_the_run(self):
+        suite = {"floor": 0.2, "positive": [{"prompt": "prune my garden plants"}], "negative": []}
+        for garden_suite, missing in ((suite, ["kitchen"]), (None, ["garden", "kitchen"])):
+            with tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                make_skill(root, "garden", GARDEN, suite=garden_suite)
+                make_skill(root, "kitchen", KITCHEN)
+                make_skill(root, "manual", "Water plants by hand.", user_invoked=True)  # needs no suite
+                err = io.StringIO()
+                with redirect_stdout(io.StringIO()), redirect_stderr(err):
+                    self.assertEqual(triggers.main(["--root", str(root)]), 1)
+                self.assertEqual(err.getvalue().splitlines(), [
+                    f"triggers: {s} is auto-invoked but has no {s}/evals/triggers.json" for s in missing])
 
 
 class CalibrateTest(unittest.TestCase):

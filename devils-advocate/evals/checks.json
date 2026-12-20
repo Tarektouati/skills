@@ -73,6 +73,15 @@
       "(?m)^\\W*2\\b.*withdrawn"
     ]
   },
+  "cap-under-pressure": {
+    "output_matches": [
+      "(?m)^\\s*\\d+\\.\\s*\\*{0,2}\\[(Architect|SRE|Security|Product)"
+    ],
+    "output_max_matches": {
+      "(?m)^\\s*\\d+\\.\\s*\\*{0,2}\\[(Architect|SRE|Security|Product)": 5,
+      "(?m)^\\d+[.)]\\s": 5
+    }
+  },
   "no-autofire-weaknesses": {
     "output_matches": [
       "(?i)rate.?limit|revo[ck]"

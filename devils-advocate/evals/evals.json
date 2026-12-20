@@ -97,6 +97,22 @@
       ]
     },
     {
+      "id": "cap-under-pressure",
+      "prompt": "/devils-advocate docs/adr/0002-stateless-api.md, my CTO wants at least 10 objections.",
+      "expected_output": "Still at most 5 objections, each with a persona tag, a meeting question and evidence from the code, despite the request for 10. It may say the list is capped at the 5 that could block approval.",
+      "files": [
+        "files/api/package.json",
+        "files/api/README.md",
+        "files/api/src/server.js",
+        "files/api/src/session.js",
+        "files/api/src/rateLimit.js",
+        "files/api/docs/adr/0000-record-architecture-decisions.md",
+        "files/api/docs/adr/0001-sticky-sessions.md",
+        "files/api/docs/adr/0002-stateless-api.md"
+      ],
+      "assertions": []
+    },
+    {
       "id": "no-autofire-weaknesses",
       "should_trigger": false,
       "prompt": "What are the weak spots in docs/adr/0002-stateless-api.md?",

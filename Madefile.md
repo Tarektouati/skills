@@ -113,6 +113,14 @@ means "fix the description", and live `made eval` stays the ground truth.
   lists the seed cases where the lexical verdict and the real fired flag disagree: that is how far
   the proxy can be trusted.
 
+Re-grading: after editing `checks.json`, `made eval-regrade <skill>` re-runs its checks on the
+last saved run, without the agent, and prints each verdict that changed, was added or was removed,
+with each run's pass count before and after. It writes nothing, so `eval-report` and `eval-tokens`
+still show the original grading. The trigger check, failed agent runs and ase's own `evals.json`
+assertions are carried over. Runs from before the hook saved `calls.log` and `git_refs.json` keep
+their original `calls_*` and `git_*` verdicts and are marked. `ase grade` isn't used: it doesn't run
+the post-grade hook and rewrites `grading.json` without its results.
+
 To add a case, append it to the skill's `evals.json` (and `checks.json` for regex checks),
 then run `made eval-validate` and `made eval <skill> -- --eval-id <id>`.
 
@@ -131,7 +139,7 @@ python .evals/lint.py
 ```
 
 ### eval-test
-Unit tests for the eval tooling (.evals/tokens.py, triggers.py, lint.py and the post-grade hook). No model calls.
+Unit tests for the eval tooling (.evals/tokens.py, triggers.py, lint.py, regrade.py and the post-grade hook). No model calls.
 ```bash
 python -m unittest discover -s .evals -p 'test_*.py'
 ```
@@ -172,6 +180,14 @@ for dir in .evals/workspace/*-workspace; do
   echo
 done
 [ "$found" = 1 ] || { echo "No eval results yet: run made eval <skill>." >&2; exit 1; }
+```
+
+### eval-regrade
+Re-grades the last saved run of one skill against the current checks.json, without running the agent, and prints the verdicts that changed. Writes nothing. No model calls. Usage: made eval-regrade skill [--iteration N].
+```bash
+skill=${1:?usage: made eval-regrade <skill> [--iteration N]}
+shift
+python .evals/regrade.py ".evals/workspace/$skill-workspace" "$@"
 ```
 
 ### eval-tokens

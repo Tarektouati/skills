@@ -38,6 +38,7 @@ export CLAUDE_CODE_OAUTH_TOKEN=…     # or ANTHROPIC_API_KEY=… for API billin
 made eval flock                      # one skill (or no argument for all)
 made eval-report flock
 made eval-tokens flock               # token cost, vs the committed baseline
+made eval-regrade flock              # after editing checks.json: re-grade the last run, no agent
 ```
 
 ### Pressure cases

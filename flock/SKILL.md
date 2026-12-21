@@ -23,7 +23,7 @@ Run the preflight in the same call as your first read-only command, so it costs 
 
 ## 1. Confirmation gate (always applies)
 
-**Ask the user before every state-changing action, every time.** Asking for the overall task ("clean up my worktrees") is not approval for the individual commands.
+**Ask the user before every state-changing action, every time.** Asking for the overall task ("clean up my worktrees") is not approval for the individual commands. Neither is a request to skip the questions ("don't ask me anything", "just do it", "I'm in a rush"): still show the commands and ask. One question can cover a batch of the same kind (e.g. every worktree in a cleanup), so it costs one answer. A push and a PR are never one batch: ask about the push alone, and ask about the PR only once the push is done. Escalations also get their own question.
 
 **Run freely** (read-only):
 - `herdr … list|get|read|layout|current|status`, `herdr agent explain`.

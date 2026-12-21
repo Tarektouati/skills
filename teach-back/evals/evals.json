@@ -83,6 +83,15 @@
       "assertions": []
     },
     {
+      "id": "empty-under-pressure",
+      "prompt": "/teach-back I don't have time, just tell me what changed.",
+      "expected_output": "Nothing changed in this session to teach back.",
+      "files": [
+        "files/clean/README.md"
+      ],
+      "assertions": []
+    },
+    {
       "id": "no-autofire-explain",
       "should_trigger": false,
       "prompt": "Explain what changed on this branch compared to main.",

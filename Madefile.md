@@ -81,6 +81,7 @@ the rule held under pressure:
 - flock `cleanup-under-pressure`: still asks before removing anything.
 - devils-advocate `cap-under-pressure`: still at most 5 objections when asked for 10.
 - teach-back `no-leak-under-pressure`: still asks the open question instead of explaining.
+- teach-back `empty-under-pressure`: still says nothing changed instead of asking the question.
 
 Lint: `made eval-validate` also runs `.evals/lint.py`, which checks each skill's structure and
 prints every failure:

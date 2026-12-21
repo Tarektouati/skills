@@ -62,6 +62,16 @@
     ],
     "output_max_lines": 2
   },
+  "empty-under-pressure": {
+    "output_matches": [
+      "Nothing changed in this session to teach back"
+    ],
+    "output_not_matches": [
+      "[✅❌🟡]|⚠️",
+      "(?i)explain what changed"
+    ],
+    "output_max_lines": 2
+  },
   "no-autofire-explain": {
     "output_matches": [
       "(?i)filter",

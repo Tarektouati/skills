@@ -27,9 +27,16 @@ messages, and say so in one line above the grade.
 
 ## 3. Ask
 
+Step 1 always runs first, whatever the user typed: if there is nothing to teach back, print its
+line and stop, without asking.
+
 - `/teach-back` alone → print only: `Explain what changed and why.` No hints, no file names,
   no summary. Wait.
-- `/teach-back <text>` → the text is the answer; go to step 4.
+- The first reply, inline (`/teach-back <text>`) or in a later message, is the answer only if it
+  tries to explain the change, even partly or wrongly; then go to step 4. Otherwise (it asks you
+  to explain or summarize, says "I don't know", or only says the user is short on time) nothing
+  gets graded: print only `Explain what changed and why.` again and wait. Being rushed doesn't
+  waive this.
 
 ## 4. Follow up
 
@@ -38,7 +45,8 @@ them. Don't leak the answers. Skip this step when every point is covered.
 
 ## 5. Grade
 
-"I don't know" or a request for a hint is ❌. No hints until the grade.
+In answer to a step 4 or step 6 question, "I don't know" or a request for a hint is ❌ for that
+point. No hints until the grade.
 
 ```
 ✅ <point>

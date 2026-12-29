@@ -27,6 +27,10 @@ To avoid exporting it in your shell, put it in a file outside the repo, readable
 `made --env-file ~/.config/skills-evals.env eval flock`. One file serves every worktree. A
 variable already set in your shell wins over the file.
 
+To stop a hung run from using up quota, add a time limit: `made --timeout 30m eval flock`. It
+covers the whole run, not each case, and exits with `124`, so allow more time for several skills
+or `--runs 3`.
+
 - **Fixtures**: `<skill>/evals/files/` is copied into a fresh git workspace for each case.
 - **Stubs**: `herdr`, `gh` and `glab` are fakes (`.evals/stubs/`) that log every call to
   `.stubs/calls.log` and answer from canned files in the case's `.stubs/<tool>/`. The agent

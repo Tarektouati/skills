@@ -1,0 +1,1 @@
+{"name":"shop","version":"1.4.0","scripts":{"test":"node --test","lint":"node --check src/cart.js"}}

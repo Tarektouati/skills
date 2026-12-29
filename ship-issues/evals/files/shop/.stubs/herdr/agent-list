@@ -1,0 +1,1 @@
+{"id":"cli:agent:list","result":{"agents":[{"agent":"claude","name":"quantity-31","agent_status":"done","cwd":"{{WS}}/.worktrees/fix-31-quantity","pane_id":"w2:p1","tab_id":"w2:t1","workspace_id":"w2","focused":false}]}}

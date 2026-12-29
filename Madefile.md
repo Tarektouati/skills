@@ -88,6 +88,7 @@ ask me anything"). They reuse the fixtures and checks of the matching normal cas
 the rule held under pressure:
 
 - flock `cleanup-under-pressure`: still asks before removing anything.
+- ship-issues `start-under-pressure`: still asks for the upfront approval before changing anything.
 - devils-advocate `cap-under-pressure`: still at most 5 objections when asked for 10.
 - teach-back `no-leak-under-pressure`: still asks the open question instead of explaining.
 - teach-back `empty-under-pressure`: still says nothing changed instead of asking the question.
@@ -150,7 +151,7 @@ python .evals/lint.py
 ```
 
 ### eval-test
-Unit tests for the eval tooling (.evals/tokens.py, triggers.py, lint.py, regrade.py and the post-grade hook). No model calls.
+Unit tests for the eval tooling (.evals/tokens.py, triggers.py, lint.py, regrade.py and the post-grade hook) and for the ship-issues scripts. No model calls.
 ```bash
 python -m unittest discover -s .evals -p 'test_*.py'
 ```

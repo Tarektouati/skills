@@ -22,6 +22,11 @@ Set one of:
   Runs count against your plan's usage limits, and the report's cost is an API-price estimate.
 - `ANTHROPIC_API_KEY`: API billing. Ignored when the token is set.
 
+To avoid exporting it in your shell, put it in a file outside the repo, readable only by you
+(`CLAUDE_CODE_OAUTH_TOKEN=...`), and pass that file:
+`made --env-file ~/.config/skills-evals.env eval flock`. One file serves every worktree. A
+variable already set in your shell wins over the file.
+
 - **Fixtures**: `<skill>/evals/files/` is copied into a fresh git workspace for each case.
 - **Stubs**: `herdr`, `gh` and `glab` are fakes (`.evals/stubs/`) that log every call to
   `.stubs/calls.log` and answer from canned files in the case's `.stubs/<tool>/`. The agent

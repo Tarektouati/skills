@@ -1,0 +1,1 @@
+{"number":42,"state":"OPEN","title":"Cart total is NaN when an item has no price","url":"https://github.com/acme/shop/issues/42","body":"total() returns NaN as soon as one item has no price. Expected: an error that names the item.","comments":[],"labels":[{"name":"bug"}]}
